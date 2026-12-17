@@ -1,5 +1,6 @@
 import { auth } from '@/lib/auth/server';
 import { Suspense } from 'react';
+import { signOut } from './auth/sign-out/actions';
 
 // Reading the session reads cookies, so it renders at request time inside Suspense
 async function SessionStatus() {
@@ -14,12 +15,15 @@ async function SessionStatus() {
               <h1 className="mb-4 text-4xl">
                 Logged in as <span className="font-bold underline">{session.user.name}</span>
               </h1>
-              <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-                <a
-                  className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-                >
-                  Sign out
-                </a>
+              <div className="flex w-full flex-col gap-4 text-base font-medium sm:flex-row sm:justify-center">
+                <form action={signOut}>
+                  <button
+                    type="submit"
+                    className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
+                  >
+                    Sign out
+                  </button>
+                </form>
               </div>
             </>
           ) :
