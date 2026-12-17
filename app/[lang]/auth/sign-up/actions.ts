@@ -1,21 +1,23 @@
 'use server';
 
+import type { AuthFormState } from '@/app/ui/auth-form';
 import { auth } from '@/lib/auth/server';
+import { localeFromFormData } from '@/lib/i18n';
 import { redirect } from 'next/navigation';
 
 export async function signUpWithEmail(
-  _prevState: { error: string } | null,
+  _prevState: AuthFormState,
   formData: FormData
-) {
+): Promise<AuthFormState> {
   const email = formData.get('email') as string;
 
   if (!email) {
-    return { error: "Email address must be provided." }
+    return { error: { code: 'email_required' } };
   }
 
   // Restrict sign ups based on codeword
   if (formData.get('codeword') != process.env.CODEWORD) {
-   return { error: "Codeword is incorrect." };
+    return { error: { code: 'invalid_codeword' } };
   }
 
   const { error } = await auth.signUp.email({
@@ -25,8 +27,8 @@ export async function signUpWithEmail(
   });
 
   if (error) {
-    return { error: error.message || "Failed to create account." };
+    return { error: { code: error.code ?? 'sign_up_failed', message: error.message } };
   }
 
-  redirect('/');
+  redirect(`/${localeFromFormData(formData)}`);
 }

@@ -1,0 +1,52 @@
+{
+  "metadata": {
+    "title": "Honden uitlaten",
+    "description": "Voor het organiseren van vrijwilligers die honden uitlaten"
+  },
+  "toggles": {
+    "switchToLight": "Overschakelen naar lichte modus",
+    "switchToDark": "Overschakelen naar donkere modus",
+    "otherLanguage": "English",
+    "otherLanguageShort": "EN"
+  },
+  "home": {
+    "loading": "Laden…",
+    "loggedInAs": "Ingelogd als",
+    "notLoggedIn": "Niet ingelogd",
+    "signIn": "Inloggen",
+    "signUp": "Registreren",
+    "signOut": "Uitloggen"
+  },
+  "signIn": {
+    "title": "Log in op je account",
+    "email": "E-mailadres",
+    "emailPlaceholder": "jan@mijn-bedrijf.nl",
+    "password": "Wachtwoord",
+    "submit": "Inloggen"
+  },
+  "signUp": {
+    "title": "Nieuw account aanmaken",
+    "name": "Naam",
+    "namePlaceholder": "Jan Jansen",
+    "email": "E-mailadres",
+    "emailPlaceholder": "jan@mijn-bedrijf.nl",
+    "password": "Wachtwoord",
+    "codeword": "Codewoord",
+    "codewordPlaceholder": "Verkregen van de beheerder",
+    "submit": "Account aanmaken",
+    "submitting": "Account wordt aangemaakt..."
+  },
+  "errors": {
+    "email_required": "Vul een e-mailadres in.",
+    "invalid_codeword": "Het codewoord is onjuist.",
+    "invalid_credentials": "Onjuist e-mailadres of wachtwoord.",
+    "email_address_invalid": "Ongeldig e-mailadres.",
+    "email_not_confirmed": "Je e-mailadres is nog niet bevestigd.",
+    "user_already_exists": "Er bestaat al een account met dit e-mailadres.",
+    "email_exists": "Er bestaat al een account met dit e-mailadres.",
+    "weak_password": "Het wachtwoord is te zwak. Kies een langer of sterker wachtwoord.",
+    "over_request_rate_limit": "Te veel pogingen. Wacht even en probeer het opnieuw.",
+    "sign_in_failed": "Inloggen is mislukt. Probeer het opnieuw.",
+    "sign_up_failed": "Account aanmaken is mislukt. Probeer het opnieuw."
+  }
+}

@@ -1,6 +1,8 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import type { Dictionary } from '@/app/[lang]/dictionaries';
+import { iconButton } from './styles';
 import { THEME_STORAGE_KEY, type Theme } from './theme';
 
 // The current theme lives on <html data-theme>, so read it from there and
@@ -16,9 +18,12 @@ const getTheme = () => document.documentElement.dataset.theme as Theme;
 // The server can't know the theme, so it renders no icon until hydration
 const getServerTheme = () => null;
 
-export function ThemeToggle() {
+type ThemeToggleProps = { text: Pick<Dictionary['toggles'], 'switchToLight' | 'switchToDark'> };
+
+export function ThemeToggle({ text }: ThemeToggleProps) {
   const theme = useSyncExternalStore(subscribe, getTheme, getServerTheme);
   const next: Theme = theme === 'dark' ? 'light' : 'dark';
+  const label = next === 'dark' ? text.switchToDark : text.switchToLight;
 
   function toggle() {
     document.documentElement.dataset.theme = next;
@@ -33,9 +38,9 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      aria-label={`Switch to ${next} mode`}
-      title={`Switch to ${next} mode`}
-      className="fixed top-4 right-4 flex size-10 items-center justify-center rounded-full text-gray-600 outline-1 outline-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:outline-white/10 dark:hover:bg-white/5"
+      aria-label={label}
+      title={label}
+      className={iconButton}
     >
       {theme === 'dark' ? <SunIcon /> : theme === 'light' ? <MoonIcon /> : null}
     </button>

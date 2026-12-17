@@ -1,0 +1,52 @@
+{
+  "metadata": {
+    "title": "Dog walking",
+    "description": "For organizing volunteers to walk dogs"
+  },
+  "toggles": {
+    "switchToLight": "Switch to light mode",
+    "switchToDark": "Switch to dark mode",
+    "otherLanguage": "Nederlands",
+    "otherLanguageShort": "NL"
+  },
+  "home": {
+    "loading": "Loading…",
+    "loggedInAs": "Logged in as",
+    "notLoggedIn": "Not logged in",
+    "signIn": "Sign in",
+    "signUp": "Sign up",
+    "signOut": "Sign out"
+  },
+  "signIn": {
+    "title": "Sign in to your account",
+    "email": "Email address",
+    "emailPlaceholder": "john@my-company.com",
+    "password": "Password",
+    "submit": "Sign in"
+  },
+  "signUp": {
+    "title": "Create new account",
+    "name": "Name",
+    "namePlaceholder": "John Doe",
+    "email": "Email address",
+    "emailPlaceholder": "john@my-company.com",
+    "password": "Password",
+    "codeword": "Codeword",
+    "codewordPlaceholder": "Provided by admin",
+    "submit": "Create Account",
+    "submitting": "Creating account..."
+  },
+  "errors": {
+    "email_required": "Email address must be provided.",
+    "invalid_codeword": "Codeword is incorrect.",
+    "invalid_credentials": "Invalid email or password.",
+    "email_address_invalid": "Invalid email address.",
+    "email_not_confirmed": "Your email address hasn't been confirmed yet.",
+    "user_already_exists": "An account with this email address already exists.",
+    "email_exists": "An account with this email address already exists.",
+    "weak_password": "Password is too weak. Choose a longer or stronger password.",
+    "over_request_rate_limit": "Too many attempts. Wait a moment and try again.",
+    "sign_in_failed": "Failed to sign in. Try again.",
+    "sign_up_failed": "Failed to create account. Try again."
+  }
+}

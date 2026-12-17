@@ -17,6 +17,10 @@ export const buttonPrimary = `${button} bg-indigo-600 text-white hover:bg-indigo
 
 export const buttonSecondary = `${button} text-gray-900 outline-1 outline-gray-300 hover:bg-gray-100 dark:text-white dark:outline-white/10 dark:hover:bg-white/5`;
 
+// Small round buttons in the top-right corner (language and theme toggles)
+export const iconButton =
+  'flex size-10 items-center justify-center rounded-full text-sm font-semibold text-gray-600 outline-1 outline-gray-300 hover:bg-gray-100 dark:text-gray-300 dark:outline-white/10 dark:hover:bg-white/5';
+
 export const label = 'block text-sm font-medium text-gray-900 dark:text-gray-100';
 
 export const input =
