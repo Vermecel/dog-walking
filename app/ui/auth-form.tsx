@@ -1,5 +1,5 @@
 import type { InputHTMLAttributes, ReactNode } from 'react';
-import { screen } from './styles';
+import { buttonPrimary, heading, screen } from './styles';
 
 type AuthFormProps = {
   action: (formData: FormData) => void;
@@ -13,20 +13,14 @@ type AuthFormProps = {
 // Page layout shared by the sign-in and sign-up forms
 export function AuthForm({ action, title, error, isPending, submitLabel, children }: AuthFormProps) {
   return (
-    <form action={action} className={`${screen} gap-5`}>
-      <div className="w-sm">
-        <h1 className="mt-10 text-center text-2xl/9 font-bold text-white">{title}</h1>
-      </div>
+    <form action={action} className={screen}>
+      <h1 className={heading}>{title}</h1>
 
       {children}
 
       {error && <div className="rounded-md px-3 py-2 text-sm text-red-500">{error}</div>}
 
-      <button
-        type="submit"
-        disabled={isPending}
-        className="flex w-sm justify-center rounded-md bg-indigo-500 px-3 py-1.5 text-sm/6 font-semibold text-white hover:bg-indigo-400"
-      >
+      <button type="submit" disabled={isPending} className={buttonPrimary}>
         {submitLabel}
       </button>
     </form>
