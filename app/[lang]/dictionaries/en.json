@@ -11,11 +11,9 @@
   },
   "home": {
     "loading": "Loading…",
-    "loggedInAs": "Logged in as",
     "notLoggedIn": "Not logged in",
     "signIn": "Sign in",
-    "signUp": "Sign up",
-    "signOut": "Sign out"
+    "signUp": "Sign up"
   },
   "signIn": {
     "title": "Sign in to your account",
@@ -35,6 +33,22 @@
     "codewordPlaceholder": "Provided by admin",
     "submit": "Create Account",
     "submitting": "Creating account..."
+  },
+  "schedule": {
+    "title": "Walking schedule",
+    "loading": "Loading…",
+    "week": "Week",
+    "month": "Month",
+    "weekNumber": "Week {number}",
+    "previous": "Previous",
+    "next": "Next",
+    "today": "Today",
+    "noWalks": "No walks",
+    "unassigned": "Unassigned",
+    "pickTitle": "Who walks the dogs?",
+    "cancel": "Cancel",
+    "saveFailed": "Couldn't save the change. Try again.",
+    "signOut": "Sign out"
   },
   "errors": {
     "email_required": "Email address must be provided.",

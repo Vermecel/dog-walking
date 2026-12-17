@@ -3,6 +3,7 @@
 import type { AuthFormState } from '@/app/ui/auth-form';
 import { auth } from '@/lib/auth/server';
 import { localeFromFormData } from '@/lib/i18n';
+import { assignMissingUserColors } from '@/lib/user-colors';
 import { redirect } from 'next/navigation';
 
 export async function signUpWithEmail(
@@ -30,5 +31,13 @@ export async function signUpWithEmail(
     return { error: { code: error.code ?? 'sign_up_failed', message: error.message } };
   }
 
-  redirect(`/${localeFromFormData(formData)}`);
+  // Give the new account its own colour for the schedule. Not worth failing the
+  // sign-up over: without one, their walks show in a fallback colour.
+  try {
+    await assignMissingUserColors();
+  } catch (colorError) {
+    console.error('Could not assign a colour to the new user', colorError);
+  }
+
+  redirect(`/${localeFromFormData(formData)}/schedule`);
 }

@@ -1,0 +1,63 @@
+import { toISODate } from './calendar';
+import { sql } from './db';
+import { userColorOrFallback, type UserColor } from './user-colors';
+
+// Who walks a given slot (see db/walk_assignments.sql)
+export type Assignment = {
+  userId: string;
+  name: string;
+  color: UserColor;
+  note: string | null;
+};
+
+// Assignments by slot; look one up with slotKey. Missing = unassigned.
+export type Assignments = Map<string, Assignment>;
+
+export const slotKey = (date: Date, walkTimeId: number) => `${toISODate(date)}|${walkTimeId}`;
+
+// All assignments from `first` to `last` (both included)
+export async function getAssignments(first: Date, last: Date): Promise<Assignments> {
+  const rows = (await sql`
+    SELECT
+      to_char(a.walk_date, 'YYYY-MM-DD') AS date,
+      a.walk_time_id,
+      a.note,
+      u.id::text AS user_id,
+      u.name,
+      c.color
+    FROM walk_assignments AS a
+    JOIN neon_auth."user" AS u ON u.id = a.user_id
+    LEFT JOIN user_colors AS c ON c.user_id = a.user_id
+    WHERE a.walk_date BETWEEN ${toISODate(first)} AND ${toISODate(last)}
+  `) as { date: string; walk_time_id: number; note: string | null, user_id: string; name: string; color: string | null }[];
+
+  return new Map(
+    rows.map((row) => [
+      `${row.date}|${row.walk_time_id}`,
+      {
+        userId: row.user_id,
+        name: row.name,
+        color: userColorOrFallback(row.color, row.user_id),
+        note: row.note
+      },
+    ]),
+  );
+}
+
+// Assigns a slot to a user, replacing whoever had it; null unassigns it.
+// The database rejects unknown walk times and users (foreign keys).
+export async function setAssignment(date: Date, walkTimeId: number, userId: string | null): Promise<void> {
+  if (userId) {
+    await sql`
+      INSERT INTO walk_assignments (walk_date, walk_time_id, user_id)
+      VALUES (${toISODate(date)}, ${walkTimeId}, ${userId}::uuid)
+      ON CONFLICT (walk_date, walk_time_id) DO UPDATE SET user_id = EXCLUDED.user_id
+    `;
+  } else {
+    await sql`
+      DELETE FROM walk_assignments
+      WHERE walk_date = ${toISODate(date)} AND walk_time_id = ${walkTimeId}
+    `;
+  }
+}
+

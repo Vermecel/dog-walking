@@ -2,9 +2,18 @@ import { auth } from '@/lib/auth/server';
 import { defaultLocale, hasLocale, LOCALE_COOKIE, locales, type Locale } from '@/lib/i18n';
 import { NextResponse, type NextRequest } from 'next/server';
 
-// Pages that need a signed-in user, written without the language prefix
-// (so '/account' protects /en/account and /nl/account and everything below them)
-const protectedPaths = ['/account'];
+// Pages anyone may open; every other page needs a signed-in user. Written
+// without the language prefix, so '/auth' covers /en/auth/... and /nl/auth/...
+// ('/' is only the home page itself, not everything below it)
+const publicPaths = ['/', '/auth'];
+
+function isPublic(pathWithoutLocale: string) {
+  return publicPaths.some((path) =>
+    path === '/'
+      ? pathWithoutLocale === '/'
+      : pathWithoutLocale === path || pathWithoutLocale.startsWith(`${path}/`),
+  );
+}
 
 // One auth check per language, so visitors are sent to the sign-in page in their language
 const authGuards = Object.fromEntries(
@@ -22,15 +31,15 @@ export default async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  const pathWithoutLocale = `/${rest.join('/')}`;
-  const isProtected = protectedPaths.some(
-    (path) => pathWithoutLocale === path || pathWithoutLocale.startsWith(`${path}/`),
-  );
-  if (isProtected) {
-    return authGuards[firstSegment](request);
+  // e.g. /nl/schedule -> /schedule, /nl and /nl/ -> /
+  const pathWithoutLocale = `/${rest.join('/')}`.replace(/(.)\/$/, '$1');
+  if (isPublic(pathWithoutLocale)) {
+    return NextResponse.next();
   }
 
-  return NextResponse.next();
+  // Signed out: redirected to the sign-in page. Each protected page also checks
+  // the session itself (see requireUser), so this is a first line of defence.
+  return authGuards[firstSegment](request);
 }
 
 // The language picked with the toggle, otherwise the browser's preferred language

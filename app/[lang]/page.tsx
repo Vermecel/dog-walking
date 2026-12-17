@@ -1,7 +1,7 @@
 import { auth } from '@/lib/auth/server';
 import type { Locale } from '@/lib/i18n';
+import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
-import { signOut } from './auth/sign-out/actions';
 import { getDictionary, localeFromParams, type Dictionary } from './dictionaries';
 import { buttonPrimary, buttonSecondary, heading, mutedText, screen } from '@/app/ui/styles';
 
@@ -11,21 +11,8 @@ type SessionStatusProps = { locale: Locale; text: Dictionary['home'] };
 async function SessionStatus({ locale, text }: SessionStatusProps) {
   const { data: session } = await auth.getSession();
 
-  if (session?.user) {
-    return (
-      <>
-        <h1 className={heading}>
-          {text.loggedInAs} <span className="underline">{session.user.name}</span>
-        </h1>
-        <form action={signOut}>
-          <input type="hidden" name="lang" value={locale} />
-          <button type="submit" className={buttonPrimary}>
-            {text.signOut}
-          </button>
-        </form>
-      </>
-    );
-  }
+  // Signed-in visitors go straight to the schedule
+  if (session?.user) redirect(`/${locale}/schedule`);
 
   return (
     <>

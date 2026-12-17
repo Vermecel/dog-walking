@@ -11,11 +11,9 @@
   },
   "home": {
     "loading": "Laden…",
-    "loggedInAs": "Ingelogd als",
     "notLoggedIn": "Niet ingelogd",
     "signIn": "Inloggen",
-    "signUp": "Registreren",
-    "signOut": "Uitloggen"
+    "signUp": "Registreren"
   },
   "signIn": {
     "title": "Log in op je account",
@@ -35,6 +33,22 @@
     "codewordPlaceholder": "Verkregen van de beheerder",
     "submit": "Account aanmaken",
     "submitting": "Account wordt aangemaakt..."
+  },
+  "schedule": {
+    "title": "Uitlaatschema",
+    "loading": "Laden…",
+    "week": "Week",
+    "month": "Maand",
+    "weekNumber": "Week {number}",
+    "previous": "Vorige",
+    "next": "Volgende",
+    "today": "Vandaag",
+    "noWalks": "Geen wandelingen",
+    "unassigned": "Niet ingedeeld",
+    "pickTitle": "Wie laat de honden uit?",
+    "cancel": "Annuleren",
+    "saveFailed": "Opslaan is mislukt. Probeer het opnieuw.",
+    "signOut": "Uitloggen"
   },
   "errors": {
     "email_required": "Vul een e-mailadres in.",

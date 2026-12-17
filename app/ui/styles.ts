@@ -6,6 +6,10 @@
 export const screen =
   'flex min-h-screen flex-col items-center justify-center gap-5 bg-gray-50 dark:bg-gray-900';
 
+// Full-height page with content from the top (leaves room for the toggles)
+export const page =
+  'min-h-screen bg-gray-50 px-4 pt-20 pb-10 text-gray-900 dark:bg-gray-900 dark:text-white';
+
 export const heading =
   'mt-10 w-sm text-center text-2xl/9 font-bold text-gray-900 dark:text-white';
 

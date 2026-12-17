@@ -18,5 +18,5 @@ export async function signInWithEmail(
     return { error: { code: error.code ?? 'sign_in_failed', message: error.message } };
   }
 
-  redirect(`/${localeFromFormData(formData)}`);
+  redirect(`/${localeFromFormData(formData)}/schedule`);
 }
