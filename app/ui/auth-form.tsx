@@ -1,5 +1,11 @@
 import type { InputHTMLAttributes, ReactNode } from 'react';
-import { buttonPrimary, heading, screen } from './styles';
+import {
+  buttonPrimary,
+  heading,
+  input as inputStyle,
+  label as labelStyle,
+  screen,
+} from './styles';
 
 type AuthFormProps = {
   action: (formData: FormData) => void;
@@ -33,13 +39,13 @@ type FieldProps = { id: string; label: string } & InputHTMLAttributes<HTMLInputE
 export function Field({ id, label, name = id, ...inputProps }: FieldProps) {
   return (
     <div className="flex w-sm flex-col gap-1.5">
-      <label htmlFor={id} className="block text-sm font-medium text-gray-100">
+      <label htmlFor={id} className={labelStyle}>
         {label}
       </label>
       <input
         id={id}
         name={name}
-        className="block w-full rounded-md bg-white/5 px-2 py-1.5 text-white outline-1 outline-white/10 placeholder:text-gray-500 focus:outline-indigo-500"
+        className={inputStyle}
         {...inputProps}
       />
     </div>

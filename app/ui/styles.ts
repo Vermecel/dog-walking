@@ -1,14 +1,23 @@
 // Shared Tailwind class strings. Keep full class names here (no string-built
 // fragments like `bg-${color}`) so Tailwind can still find them when it scans.
+// Each style lists its light colours first, then its `dark:` ones.
 
-// Full-height dark page that stacks its content in the centre
-export const screen = 'flex min-h-screen flex-col items-center justify-center gap-5 bg-gray-900';
+// Full-height page that stacks its content in the centre
+export const screen =
+  'flex min-h-screen flex-col items-center justify-center gap-5 bg-gray-50 dark:bg-gray-900';
 
-export const heading = 'mt-10 w-sm text-center text-2xl/9 font-bold text-white';
+export const heading =
+  'mt-10 w-sm text-center text-2xl/9 font-bold text-gray-900 dark:text-white';
 
-const button =
-  'flex w-sm justify-center rounded-md px-3 py-1.5 text-sm/6 font-semibold text-white';
+export const mutedText = 'text-gray-500 dark:text-gray-400';
 
-export const buttonPrimary = `${button} bg-indigo-500 hover:bg-indigo-400`;
+const button = 'flex w-sm justify-center rounded-md px-3 py-1.5 text-sm/6 font-semibold';
 
-export const buttonSecondary = `${button} outline-1 outline-white/10 hover:bg-white/5`;
+export const buttonPrimary = `${button} bg-indigo-600 text-white hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400`;
+
+export const buttonSecondary = `${button} text-gray-900 outline-1 outline-gray-300 hover:bg-gray-100 dark:text-white dark:outline-white/10 dark:hover:bg-white/5`;
+
+export const label = 'block text-sm font-medium text-gray-900 dark:text-gray-100';
+
+export const input =
+  'block w-full rounded-md bg-white px-2 py-1.5 text-gray-900 outline-1 outline-gray-300 placeholder:text-gray-400 focus:outline-indigo-500 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500';

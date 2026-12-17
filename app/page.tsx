@@ -1,7 +1,7 @@
 import { auth } from '@/lib/auth/server';
 import { Suspense } from 'react';
 import { signOut } from './auth/sign-out/actions';
-import { buttonPrimary, buttonSecondary, heading, screen } from './ui/styles';
+import { buttonPrimary, buttonSecondary, heading, mutedText, screen } from './ui/styles';
 
 // Reading the session reads cookies, so it renders at request time inside Suspense
 async function SessionStatus() {
@@ -38,7 +38,7 @@ async function SessionStatus() {
 export default function Home() {
   return (
     <div className={screen}>
-      <Suspense fallback={<p className="text-gray-400">Loading…</p>}>
+      <Suspense fallback={<p className={mutedText}>Loading…</p>}>
         <SessionStatus />
       </Suspense>
     </div>
