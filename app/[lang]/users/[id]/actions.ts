@@ -3,7 +3,8 @@
 import { refresh } from 'next/cache';
 import { auth } from '@/lib/auth/server';
 import { cleanName, NAME_MAX_LENGTH } from '@/lib/names';
-import { setUserColor } from '@/lib/profiles';
+import { cleanPhone } from '@/lib/phone';
+import { setPhone, setUserColor } from '@/lib/profiles';
 import { isUserColor } from '@/lib/user-colors';
 
 // What the profile forms get back. `code` names an entry in the dictionaries'
@@ -21,17 +22,22 @@ export async function updateProfile(_prev: ProfileFormState, formData: FormData)
 
   const rawName = formData.get('name');
   const color = formData.get('color');
+  const rawPhone = formData.get('phone');
   if (typeof rawName !== 'string') return { error: { code: 'name_required' } };
   const name = cleanName(rawName);
   if (name === '') return { error: { code: 'name_required' } };
   if (name.length > NAME_MAX_LENGTH) return { error: { code: 'name_too_long' } };
   if (!isUserColor(color)) return { error: { code: 'invalid_color' } };
+  const phone = typeof rawPhone === 'string' ? cleanPhone(rawPhone) : null;
+  if (!phone) return { error: { code: 'phone_invalid' } };
 
   // The colour first: it's the one that can be refused (already taken)
   if (!(await setUserColor(user.id, color))) {
     refresh(); // show who took it
     return { error: { code: 'color_taken' } };
   }
+
+  await setPhone(user.id, phone);
 
   if (name !== user.name) {
     const { error } = await auth.updateUser({ name });

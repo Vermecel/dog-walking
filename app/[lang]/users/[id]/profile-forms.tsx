@@ -1,12 +1,13 @@
 'use client';
 
-import { startTransition, useActionState, useState, type FormEvent, type ReactNode } from 'react';
+import { startTransition, useActionState, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { Dictionary } from '@/app/[lang]/dictionaries';
 import { errorText } from '@/app/ui/auth-form';
 import { card, input, label } from '@/app/ui/styles';
 import { userSwatchStyles } from '@/app/ui/user-color-styles';
 import type { Locale } from '@/lib/i18n';
 import { cleanName, NAME_MAX_LENGTH } from '@/lib/names';
+import { cleanPhone, PHONE_INPUT_MAX_LENGTH } from '@/lib/phone';
 import { userColors, type UserColor } from '@/lib/user-color-palette';
 import { changePassword, updateProfile, type ProfileFormState } from './actions';
 
@@ -20,6 +21,7 @@ type ProfileFormProps = {
   locale: Locale;
   myId: string;
   name: string;
+  phone: string; // stored form; empty if they have none yet
   color: UserColor;
   colorOwners: Partial<Record<UserColor, { id: string; name: string }>>;
   text: Text;
@@ -31,18 +33,21 @@ type ProfileFormProps = {
 // someone just took) keeps what was typed. The form is submitted by hand
 // rather than through <form action>, because React resets a form after its
 // action runs, which would leave the colour buttons out of step with the state.
-export function ProfileForm({ locale, myId, name, color, colorOwners, text, colorNames, errors }: ProfileFormProps) {
+export function ProfileForm({ locale, myId, name, phone, color, colorOwners, text, colorNames, errors }: ProfileFormProps) {
   const [state, formAction, isPending] = useActionState(updateProfile, null);
   const [nameValue, setNameValue] = useState(name);
+  const [phoneValue, setPhoneValue] = useState(phone);
   const [colorValue, setColorValue] = useState<UserColor>(color);
-  const isUnchanged = cleanName(nameValue) === name && colorValue === color;
+  const isUnchanged =
+    cleanName(nameValue) === name && (cleanPhone(phoneValue) ?? phoneValue) === phone && colorValue === color;
 
   // Once a save comes back from the server, show the stored values (the name
   // as cleaned up by the server, e.g. without double spaces)
-  const [saved, setSaved] = useState({ name, color });
-  if (saved.name !== name || saved.color !== color) {
-    setSaved({ name, color });
+  const [saved, setSaved] = useState({ name, phone, color });
+  if (saved.name !== name || saved.phone !== phone || saved.color !== color) {
+    setSaved({ name, phone, color });
     setNameValue(name);
+    setPhoneValue(phone);
     setColorValue(color);
   }
 
@@ -78,6 +83,24 @@ export function ProfileForm({ locale, myId, name, color, colorOwners, text, colo
           autoComplete="name"
           value={nameValue}
           onChange={(event) => setNameValue(event.target.value)}
+          className={input}
+        />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="phone" className={label}>
+          {text.phone}
+        </label>
+        <input
+          id="phone"
+          name="phone"
+          type="tel"
+          required
+          maxLength={PHONE_INPUT_MAX_LENGTH}
+          autoComplete="tel"
+          placeholder={text.phonePlaceholder}
+          value={phoneValue}
+          onChange={(event) => setPhoneValue(event.target.value)}
           className={input}
         />
       </div>
@@ -172,6 +195,12 @@ type FormCardProps = (
 
 // A titled section holding a form, its message and its submit button
 function FormCard({ id, title, action, onSubmit, state, success, error, submit, children }: FormCardProps) {
+  // Links like /users/…#edit: the page streams in after the browser looked
+  // for the anchor, so jump to it once the form is actually there
+  useEffect(() => {
+    if (window.location.hash === `#${id}`) document.getElementById(id)?.scrollIntoView();
+  }, [id]);
+
   return (
     <section className={card} aria-labelledby={id}>
       <h2 id={id} className="mb-4 text-lg font-semibold">

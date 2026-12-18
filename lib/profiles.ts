@@ -75,3 +75,18 @@ export async function setUserColor(userId: string, color: UserColor): Promise<bo
     throw error;
   }
 }
+
+// The user's phone number (stored form, see lib/phone.ts), or null if they
+// have none yet. Private: only call this for the signed-in user themselves.
+export async function getPhone(userId: string): Promise<string | null> {
+  const rows = (await sql`SELECT phone FROM user_profiles WHERE user_id = ${userId}`) as { phone: string }[];
+  return rows[0]?.phone ?? null;
+}
+
+// Stores the user's phone number; `phone` must already be cleaned by cleanPhone
+export async function setPhone(userId: string, phone: string): Promise<void> {
+  await sql`
+    INSERT INTO user_profiles (user_id, phone) VALUES (${userId}, ${phone})
+    ON CONFLICT (user_id) DO UPDATE SET phone = EXCLUDED.phone
+  `;
+}

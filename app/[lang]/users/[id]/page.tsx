@@ -6,7 +6,7 @@ import { userColorStyles, userSwatchStyles } from '@/app/ui/user-color-styles';
 import { requireUser } from '@/lib/auth/require-user';
 import { parseDate, toISODate, today } from '@/lib/calendar';
 import { hasLocale, type Locale } from '@/lib/i18n';
-import { getColorOwners, getProfile, getUpcomingWalks } from '@/lib/profiles';
+import { getColorOwners, getPhone, getProfile, getUpcomingWalks } from '@/lib/profiles';
 import { getDictionary } from '../../dictionaries';
 import { PasswordForm, ProfileForm } from './profile-forms';
 
@@ -33,9 +33,12 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
 
   const isMe = profile.id === me.id;
   const now = today();
-  const [walks, colorOwners] = await Promise.all([
+  // Colours and the phone number are only fetched for your own profile, so
+  // someone else's number never leaves the database
+  const [walks, colorOwners, phone] = await Promise.all([
     getUpcomingWalks(profile.id, toISODate(now)),
     isMe ? getColorOwners() : null,
+    isMe ? getPhone(me.id) : null,
   ]);
 
   const text = dictionary.profile;
@@ -78,7 +81,20 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
             <>
               <dt className={mutedText}>{text.email}</dt>
               <dd className="break-all">
-                {me.email} <span className={`${mutedText} text-xs`}>({text.emailPrivate})</span>
+                {me.email} <span className={`${mutedText} text-xs`}>({text.onlyYou})</span>
+              </dd>
+
+              <dt className={mutedText}>{text.phone}</dt>
+              <dd className="break-all">
+                {phone ? (
+                  <>
+                    {phone} <span className={`${mutedText} text-xs`}>({text.onlyYou})</span>
+                  </>
+                ) : (
+                  <a href="#edit" className="font-medium text-red-600 hover:underline dark:text-red-400">
+                    {text.phoneMissing}
+                  </a>
+                )}
               </dd>
             </>
           )}
@@ -121,6 +137,7 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
             locale={locale}
             myId={me.id}
             name={profile.name}
+            phone={phone ?? ''}
             color={profile.color}
             colorOwners={colorOwners}
             text={text}

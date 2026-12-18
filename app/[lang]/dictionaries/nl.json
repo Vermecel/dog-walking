@@ -28,6 +28,8 @@
     "namePlaceholder": "Jan Jansen",
     "email": "E-mailadres",
     "emailPlaceholder": "jan@mijn-bedrijf.nl",
+    "phone": "Telefoonnummer",
+    "phonePlaceholder": "06 12345678",
     "password": "Wachtwoord",
     "codeword": "Codewoord",
     "codewordPlaceholder": "Verkregen van de beheerder",
@@ -58,6 +60,8 @@
     "saveFailed": "Opslaan is mislukt. Probeer het opnieuw.",
     "myProfile": "Mijn profiel",
     "walkers": "Uitlaters:",
+    "phoneMissing": "Je profiel heeft nog geen telefoonnummer.",
+    "addPhone": "Voeg het nu toe",
     "signOut": "Uitloggen"
   },
   "profile": {
@@ -66,7 +70,10 @@
     "detailsTitle": "Gegevens",
     "name": "Naam",
     "email": "E-mailadres",
-    "emailPrivate": "alleen zichtbaar voor jou",
+    "onlyYou": "alleen zichtbaar voor jou",
+    "phone": "Telefoonnummer",
+    "phonePlaceholder": "06 12345678",
+    "phoneMissing": "Ontbreekt: vul het hieronder in",
     "color": "Kleur",
     "upcomingWalks": "Komende wandelingen",
     "noUpcomingWalks": "Geen wandelingen gepland.",
@@ -121,6 +128,7 @@
     "password_too_short": "Het nieuwe wachtwoord is te kort.",
     "password_too_long": "Het nieuwe wachtwoord is te lang.",
     "profile_update_failed": "Je profiel kon niet worden opgeslagen. Probeer het opnieuw.",
-    "password_change_failed": "Je wachtwoord kon niet worden gewijzigd. Probeer het opnieuw."
+    "password_change_failed": "Je wachtwoord kon niet worden gewijzigd. Probeer het opnieuw.",
+    "phone_invalid": "Vul een geldig telefoonnummer in: 8 tot 15 cijfers, eventueel beginnend met +."
   }
 }

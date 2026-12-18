@@ -15,6 +15,7 @@ import {
 import type { Locale } from '@/lib/i18n';
 import { getAssignments } from '@/lib/walk-assignments';
 import { getScheduleUsers } from '@/lib/users';
+import { getPhone } from '@/lib/profiles';
 import { getWalkTimes } from '@/lib/walk-times';
 import { signOut } from '../auth/sign-out/actions';
 import { getDictionary, localeFromParams, type Dictionary } from '../dictionaries';
@@ -59,10 +60,11 @@ async function Schedule({ locale, text, searchParams }: ScheduleProps) {
 
   // The days on screen: one week, or the full weeks covering the month
   const days = view === 'week' ? weekDays(date) : monthWeeks(date).flat();
-  const [walkTimes, assignments, users] = await Promise.all([
+  const [walkTimes, assignments, users, phone] = await Promise.all([
     getWalkTimes(),
     getAssignments(days[0], days[days.length - 1]),
     getScheduleUsers(),
+    getPhone(me.id),
   ]);
   const slotText = { noWalks: text.noWalks, unassigned: text.unassigned };
   // Only the text the dialog needs is sent to the browser
@@ -105,6 +107,16 @@ async function Schedule({ locale, text, searchParams }: ScheduleProps) {
           </form>
         </div>
       </header>
+
+      {/* Accounts made before phone numbers were required have none yet */}
+      {!phone && (
+        <p className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100">
+          {text.phoneMissing}{' '}
+          <Link href={`/${locale}/users/${me.id}#edit`} className="font-semibold underline">
+            {text.addPhone}
+          </Link>
+        </p>
+      )}
 
       <nav className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex gap-2">

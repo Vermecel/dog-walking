@@ -28,6 +28,8 @@
     "namePlaceholder": "John Doe",
     "email": "Email address",
     "emailPlaceholder": "john@my-company.com",
+    "phone": "Phone number",
+    "phonePlaceholder": "06 12345678",
     "password": "Password",
     "codeword": "Codeword",
     "codewordPlaceholder": "Provided by admin",
@@ -58,6 +60,8 @@
     "saveFailed": "Couldn't save the change. Try again.",
     "myProfile": "My profile",
     "walkers": "Walkers:",
+    "phoneMissing": "Your profile doesn't have a phone number yet.",
+    "addPhone": "Add it now",
     "signOut": "Sign out"
   },
   "profile": {
@@ -66,7 +70,10 @@
     "detailsTitle": "Details",
     "name": "Name",
     "email": "Email address",
-    "emailPrivate": "only visible to you",
+    "onlyYou": "only visible to you",
+    "phone": "Phone number",
+    "phonePlaceholder": "06 12345678",
+    "phoneMissing": "Missing: add it below",
     "color": "Colour",
     "upcomingWalks": "Upcoming walks",
     "noUpcomingWalks": "No walks planned.",
@@ -121,6 +128,7 @@
     "password_too_short": "The new password is too short.",
     "password_too_long": "The new password is too long.",
     "profile_update_failed": "Couldn't save your profile. Try again.",
-    "password_change_failed": "Couldn't change your password. Try again."
+    "password_change_failed": "Couldn't change your password. Try again.",
+    "phone_invalid": "Enter a valid phone number: 8 to 15 digits, optionally starting with +."
   }
 }
