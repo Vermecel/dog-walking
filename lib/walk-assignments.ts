@@ -27,7 +27,7 @@ export async function getAssignments(first: Date, last: Date): Promise<Assignmen
       c.color
     FROM walk_assignments AS a
     JOIN neon_auth."user" AS u ON u.id = a.user_id
-    LEFT JOIN user_colors AS c ON c.user_id = a.user_id
+    LEFT JOIN user_profiles AS c ON c.user_id = a.user_id
     WHERE a.walk_date BETWEEN ${toISODate(first)} AND ${toISODate(last)}
   `) as { date: string; walk_time_id: number; note: string | null; user_id: string; name: string; color: string | null }[];
 

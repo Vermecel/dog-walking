@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { card, mutedText, page, smallButton } from '@/app/ui/styles';
-import { userColorStyles, userSwatchStyles } from '@/app/ui/user-color-styles';
+import { userFillStyles, userSwatchStyles } from '@/app/ui/user-color-styles';
 import { requireUser } from '@/lib/auth/require-user';
 import { parseDate, toISODate, today } from '@/lib/calendar';
 import { hasLocale, type Locale } from '@/lib/i18n';
@@ -57,7 +57,7 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
       <header className="flex items-center gap-4">
         <span
           aria-hidden
-          className={`flex size-16 shrink-0 items-center justify-center rounded-full text-2xl font-bold text-white ${userSwatchStyles[profile.color]}`}
+          className={`flex size-16 shrink-0 items-center justify-center rounded-full text-2xl font-bold ${userFillStyles[profile.color]}`}
         >
           {profile.name.trim().charAt(0).toUpperCase()}
         </span>
@@ -118,7 +118,7 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
             {walks.map((walk) => (
               <li
                 key={`${walk.date} ${walk.time}`}
-                className={`rounded-md border-l-4 px-3 py-2 text-sm ${userColorStyles[profile.color]}`}
+                className={`rounded-md border-l-4 px-3 py-2 text-sm ${userFillStyles[profile.color]}`}
               >
                 <Link href={`/${locale}/schedule?view=week&date=${walk.date}`} className="hover:underline">
                   <span className="font-semibold tabular-nums">{walk.time}</span>{' '}

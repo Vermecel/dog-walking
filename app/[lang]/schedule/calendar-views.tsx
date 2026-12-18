@@ -2,7 +2,7 @@ import { isSameDay, isSameMonth, monthWeeks, toISODate, weekDays } from '@/lib/c
 import { slotKey, type Assignments } from '@/lib/walk-assignments';
 import type { WalkTime } from '@/lib/walk-times';
 import { WalkSlot } from './assign';
-import { unassignedStyle, userColorStyles } from '@/app/ui/user-color-styles';
+import { unassignedStyle, userFillStyles } from '@/app/ui/user-color-styles';
 
 type SlotText = { noWalks: string; unassigned: string };
 
@@ -116,7 +116,7 @@ function WalkList({ day, dayLabel, walkTimes, assignments, text, compact = false
                 assigneeId: assignee?.userId ?? null,
                 note: assignee?.note ?? null,
               }}
-              className={`rounded-md border-l-4 ${assignee ? userColorStyles[assignee.color] : unassignedStyle} ${
+              className={`rounded-md border-l-4 ${assignee ? userFillStyles[assignee.color] : unassignedStyle} ${
                 compact ? 'px-1.5 py-0.5 text-xs' : 'px-2 py-1.5 text-sm'
               }`}
             >

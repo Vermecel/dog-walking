@@ -29,7 +29,7 @@ export async function getProfile(userId: string): Promise<Profile | null> {
   const rows = (await sql`
     SELECT u.id::text AS id, u.name, u."createdAt" AS "memberSince", c.color
     FROM neon_auth."user" AS u
-    LEFT JOIN user_colors AS c ON c.user_id = u.id
+    LEFT JOIN user_profiles AS c ON c.user_id = u.id
     WHERE u.id = ${userId} AND u.banned IS NOT TRUE
   `) as { id: string; name: string; memberSince: Date; color: string | null }[];
 
@@ -55,18 +55,19 @@ export async function getUpcomingWalks(userId: string, fromDate: string, limit =
 export async function getColorOwners(): Promise<Partial<Record<UserColor, { id: string; name: string }>>> {
   const rows = (await sql`
     SELECT c.color, u.id::text AS id, u.name
-    FROM user_colors AS c
+    FROM user_profiles AS c
     JOIN neon_auth."user" AS u ON u.id = c.user_id
+    WHERE c.color IS NOT NULL
   `) as { color: UserColor; id: string; name: string }[];
   return Object.fromEntries(rows.map(({ color, id, name }) => [color, { id, name }]));
 }
 
 // Gives the user a new colour. Returns false if someone else already has it
-// (user_colors.color is UNIQUE, so two people can never end up sharing one).
+// (user_profiles.color is UNIQUE, so two people can never end up sharing one).
 export async function setUserColor(userId: string, color: UserColor): Promise<boolean> {
   try {
     await sql`
-      INSERT INTO user_colors (user_id, color) VALUES (${userId}, ${color})
+      INSERT INTO user_profiles (user_id, color) VALUES (${userId}, ${color})
       ON CONFLICT (user_id) DO UPDATE SET color = EXCLUDED.color
     `;
     return true;

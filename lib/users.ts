@@ -13,7 +13,7 @@ export async function getScheduleUsers(): Promise<ScheduleUser[]> {
   const rows = (await sql`
     SELECT u.id::text AS id, u.name, c.color
     FROM neon_auth."user" AS u
-    LEFT JOIN user_colors AS c ON c.user_id = u.id
+    LEFT JOIN user_profiles AS c ON c.user_id = u.id
     WHERE u.banned IS NOT TRUE
     ORDER BY lower(u.name), u.id
   `) as { id: string; name: string; color: string | null }[];
