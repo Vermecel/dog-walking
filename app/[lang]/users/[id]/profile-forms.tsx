@@ -9,17 +9,24 @@ import type { Locale } from '@/lib/i18n';
 import { cleanName, NAME_MAX_LENGTH } from '@/lib/names';
 import { cleanPhone, PHONE_INPUT_MAX_LENGTH } from '@/lib/phone';
 import { userColors, type UserColor } from '@/lib/user-color-palette';
-import { changePassword, updateProfile, type ProfileFormState } from './actions';
+import { changePassword, removeWalkerAction, updateProfile, type ProfileFormState } from './actions';
 
 type Text = Dictionary['profile'];
 type Errors = Dictionary['errors'];
+
+const dangerButton =
+  'rounded-md bg-red-600 px-3 py-1.5 text-sm/6 font-semibold text-white hover:bg-red-500 disabled:opacity-50 dark:bg-red-500 dark:hover:bg-red-400';
+
+const cancelButton =
+  'rounded-md px-3 py-1.5 text-sm/6 font-semibold outline-1 outline-gray-300 hover:bg-gray-100 dark:outline-white/10 dark:hover:bg-white/5';
 
 const saveButton =
   'rounded-md bg-indigo-600 px-3 py-1.5 text-sm/6 font-semibold text-white hover:bg-indigo-500 disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-400';
 
 type ProfileFormProps = {
   locale: Locale;
-  myId: string;
+  ownerId: string; // whose profile this is (their own colour isn't 'taken')
+  walkerId?: string; // set when editing a walker who hasn't signed up yet
   name: string;
   phone: string; // stored form; empty if they have none yet
   color: UserColor;
@@ -33,7 +40,7 @@ type ProfileFormProps = {
 // someone just took) keeps what was typed. The form is submitted by hand
 // rather than through <form action>, because React resets a form after its
 // action runs, which would leave the colour buttons out of step with the state.
-export function ProfileForm({ locale, myId, name, phone, color, colorOwners, text, colorNames, errors }: ProfileFormProps) {
+export function ProfileForm({ locale, ownerId, walkerId, name, phone, color, colorOwners, text, colorNames, errors }: ProfileFormProps) {
   const [state, formAction, isPending] = useActionState(updateProfile, null);
   const [nameValue, setNameValue] = useState(name);
   const [phoneValue, setPhoneValue] = useState(phone);
@@ -60,7 +67,7 @@ export function ProfileForm({ locale, myId, name, phone, color, colorOwners, tex
   return (
     <FormCard
       id="edit"
-      title={text.editTitle}
+      title={walkerId ? text.editWalkerTitle : text.editTitle}
       onSubmit={handleSubmit}
       state={state}
       success={text.saved}
@@ -71,6 +78,9 @@ export function ProfileForm({ locale, myId, name, phone, color, colorOwners, tex
         </button>
       }
     >
+      {/* Which walker to edit; without it, the action edits the signed-in user */}
+      {walkerId && <input type="hidden" name="walkerId" value={walkerId} />}
+
       <div className="flex flex-col gap-1.5">
         <label htmlFor="name" className={label}>
           {text.name}
@@ -110,7 +120,7 @@ export function ProfileForm({ locale, myId, name, phone, color, colorOwners, tex
         <div className="flex flex-wrap gap-3">
           {userColors.map((option) => {
             const owner = colorOwners[option];
-            const takenByOther = owner !== undefined && owner.id !== myId;
+            const takenByOther = owner !== undefined && owner.id !== ownerId;
             const description = takenByOther
               ? `${colorNames[option]} · ${text.takenBy.replace('{name}', owner.name)}`
               : colorNames[option];
@@ -136,6 +146,46 @@ export function ProfileForm({ locale, myId, name, phone, color, colorOwners, tex
           })}
         </div>
       </fieldset>
+    </FormCard>
+  );
+}
+
+type RemoveWalkerFormProps = { locale: Locale; walkerId: string; name: string; text: Text; errors: Errors };
+
+// Removes a walker who hasn't signed up, with a second click to confirm (a
+// button rather than a browser confirm() pop-up, which can't be styled)
+export function RemoveWalkerForm({ locale, walkerId, name, text, errors }: RemoveWalkerFormProps) {
+  const [state, formAction, isPending] = useActionState(removeWalkerAction, null);
+  const [isConfirming, setIsConfirming] = useState(false);
+
+  return (
+    <FormCard
+      id="remove"
+      title={text.removeTitle}
+      action={formAction}
+      state={state}
+      success=""
+      error={errorText(errors, locale, state, 'walker_remove_failed')}
+      submit={
+        isConfirming ? (
+          <>
+            <button type="button" onClick={() => setIsConfirming(false)} className={cancelButton}>
+              {text.cancel}
+            </button>
+            <button type="submit" disabled={isPending} className={dangerButton}>
+              {isPending ? text.removing : text.removeConfirm}
+            </button>
+          </>
+        ) : (
+          <button type="button" onClick={() => setIsConfirming(true)} className={dangerButton}>
+            {text.remove}
+          </button>
+        )
+      }
+    >
+      <input type="hidden" name="walkerId" value={walkerId} />
+      <input type="hidden" name="lang" value={locale} />
+      <p className="text-sm">{text.removeExplanation.replace('{name}', name)}</p>
     </FormCard>
   );
 }

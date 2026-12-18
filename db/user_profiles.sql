@@ -1,23 +1,48 @@
--- Personal details we keep next to Neon Auth's own user table: one row per
--- account. Safe to run more than once.
+-- Everyone who can walk the dogs. Safe to run more than once. Run before
+-- walk_assignments.sql, whose user_id points here.
+--
+-- One row per person, of two kinds:
+-- - an account: user_id is their Neon Auth id (neon_auth."user"), name is
+--   NULL (Neon Auth holds it);
+-- - a walker who hasn't signed up yet: user_id is a generated id, name is
+--   set, and so is phone. When someone signs up with that phone number,
+--   lib/walkers.ts claimWalker changes user_id to their new account's id and
+--   clears name: their colour, phone number and (through walk_assignments'
+--   ON UPDATE CASCADE) walks move to the account in one statement.
+--
+-- No foreign key to neon_auth."user", since walkers have no account yet.
 CREATE TABLE IF NOT EXISTS user_profiles (
-  user_id uuid PRIMARY KEY REFERENCES neon_auth."user" (id) ON DELETE CASCADE,
-  -- Only its owner sees this (see app/[lang]/users/[id]). Compact form, as
-  -- lib/phone.ts stores it: optional +, then 8 to 15 digits. Required by the
-  -- sign-up and profile forms, but empty for accounts made before that.
-  phone   text CHECK (phone ~ '^\+?[0-9]{8,15}$'),
+  user_id    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  -- Only for walkers who haven't signed up (see above)
+  name       text,
+  -- Compact form, as lib/phone.ts stores it: optional +, then 8 to 15 digits.
+  -- UNIQUE, because sign-up matches walkers by it. Required by the forms, but
+  -- empty for accounts made before that.
+  phone      text UNIQUE CHECK (phone ~ '^\+?[0-9]{8,15}$'),
   -- Colour in the schedule: an id from lib/user-color-palette.ts. UNIQUE: no
-  -- two users share one. Empty only if every palette colour is taken.
-  color   text UNIQUE
+  -- two people share one. Empty only if every palette colour is taken.
+  color      text UNIQUE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT user_profiles_walker_has_phone CHECK (name IS NULL OR phone IS NOT NULL)
 );
 
--- Examples (look up ids with: SELECT id, name FROM neon_auth."user";)
+-- Everyone, in one list: accounts (banned ones left out) and walkers who
+-- haven't signed up (pending). The app reads people through this view.
+CREATE OR REPLACE VIEW walkers AS
+  SELECT u.id, u.name, u."createdAt" AS created_at, false AS pending, p.phone, p.color
+  FROM neon_auth."user" AS u
+  LEFT JOIN user_profiles AS p ON p.user_id = u.id
+  WHERE u.banned IS NOT TRUE
+  UNION ALL
+  SELECT p.user_id, p.name, p.created_at, true, p.phone, p.color
+  FROM user_profiles AS p
+  WHERE p.name IS NOT NULL;
+
+-- Examples (look up ids with: SELECT id, name, pending FROM walkers;)
 --
--- Set someone's phone number:
---   INSERT INTO user_profiles (user_id, phone)
---   VALUES ((SELECT id FROM neon_auth."user" WHERE name = 'Nina'), '0612345678')
---   ON CONFLICT (user_id) DO UPDATE SET phone = EXCLUDED.phone;
+-- Add a walker who hasn't signed up (the app does this at /walkers/new):
+--   INSERT INTO user_profiles (name, phone) VALUES ('Helga', '0612345678');
 --
 -- Change someone's colour (must be unused, and one of the palette's ids):
 --   UPDATE user_profiles SET color = 'navy'
---   WHERE user_id = (SELECT id FROM neon_auth."user" WHERE name = 'Nina');
+--   WHERE user_id = (SELECT id FROM walkers WHERE name = 'Nina');

@@ -8,10 +8,12 @@ import { parseDate, toISODate, today } from '@/lib/calendar';
 import { hasLocale, type Locale } from '@/lib/i18n';
 import { getColorOwners, getPhone, getProfile, getUpcomingWalks } from '@/lib/profiles';
 import { getDictionary } from '../../dictionaries';
-import { PasswordForm, ProfileForm } from './profile-forms';
+import { PasswordForm, ProfileForm, RemoveWalkerForm } from './profile-forms';
 
 // /[lang]/users/[id]: anyone signed in can view a profile; on your own you
-// also see your email address and can edit your details and password.
+// also see your email address and can edit your details and password. A
+// walker who hasn't signed up yet can't manage themselves, so everyone signed
+// in can see their phone number, edit them and remove them.
 export default function UserPage({ params }: PageProps<'/[lang]/users/[id]'>) {
   return (
     <div className={page}>
@@ -32,16 +34,18 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
   if (!profile) notFound();
 
   const isMe = profile.id === me.id;
+  const canEdit = isMe || profile.pending;
   const now = today();
-  // Colours and the phone number are only fetched for your own profile, so
-  // someone else's number never leaves the database
+  // Colours and the phone number are only fetched when you may edit them, so
+  // another account's number never leaves the database
   const [walks, colorOwners, phone] = await Promise.all([
     getUpcomingWalks(profile.id, toISODate(now)),
-    isMe ? getColorOwners() : null,
-    isMe ? getPhone(me.id) : null,
+    canEdit ? getColorOwners() : null,
+    canEdit ? getPhone(profile.id) : null,
   ]);
 
   const text = dictionary.profile;
+  const phoneNote = isMe ? text.onlyYou : text.visibleToAll;
   const intlLocale = locale === 'nl' ? 'nl-NL' : 'en-GB';
   const longDate = new Intl.DateTimeFormat(intlLocale, { day: 'numeric', month: 'long', year: 'numeric' });
   const walkDate = new Intl.DateTimeFormat(intlLocale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -64,7 +68,7 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
         <div className="min-w-0">
           <h1 className="text-2xl/9 font-bold break-words">{profile.name}</h1>
           <p className={`${mutedText} text-sm`}>
-            {text.memberSince.replace('{date}', longDate.format(profile.memberSince))}
+            {(profile.pending ? text.addedOn : text.memberSince).replace('{date}', longDate.format(profile.since))}
           </p>
         </div>
       </header>
@@ -83,12 +87,16 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
               <dd className="break-all">
                 {me.email} <span className={`${mutedText} text-xs`}>({text.onlyYou})</span>
               </dd>
+            </>
+          )}
 
+          {canEdit && (
+            <>
               <dt className={mutedText}>{text.phone}</dt>
               <dd className="break-all">
                 {phone ? (
                   <>
-                    {phone} <span className={`${mutedText} text-xs`}>({text.onlyYou})</span>
+                    {phone} <span className={`${mutedText} text-xs`}>({phoneNote})</span>
                   </>
                 ) : (
                   <a href="#edit" className="font-medium text-red-600 hover:underline dark:text-red-400">
@@ -131,11 +139,12 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
         )}
       </section>
 
-      {isMe && colorOwners && (
+      {canEdit && colorOwners && (
         <>
           <ProfileForm
             locale={locale}
-            myId={me.id}
+            ownerId={profile.id}
+            walkerId={profile.pending ? profile.id : undefined}
             name={profile.name}
             phone={phone ?? ''}
             color={profile.color}
@@ -144,7 +153,10 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
             colorNames={dictionary.colors}
             errors={dictionary.errors}
           />
-          <PasswordForm locale={locale} text={text} errors={dictionary.errors} />
+          {isMe && <PasswordForm locale={locale} text={text} errors={dictionary.errors} />}
+          {profile.pending && (
+            <RemoveWalkerForm locale={locale} walkerId={profile.id} name={profile.name} text={text} errors={dictionary.errors} />
+          )}
         </>
       )}
     </div>

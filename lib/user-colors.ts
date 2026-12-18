@@ -3,8 +3,8 @@ import { handOutOrder } from './user-color-palette';
 
 export { isUserColor, userColorOrFallback, userColors, type UserColor } from './user-color-palette';
 
-// Gives every user without a colour the first colour nobody has yet (in
-// handOutOrder), oldest account first. Users beyond the palette's size get
+// Gives everyone without a colour (accounts and walkers who haven't signed
+// up) the first colour nobody has yet (in handOutOrder), oldest first. Users beyond the palette's size get
 // none until a colour frees up.
 export async function assignMissingUserColors(): Promise<void> {
   await sql`
@@ -14,10 +14,9 @@ export async function assignMissingUserColors(): Promise<void> {
       WHERE color NOT IN (SELECT color FROM user_profiles WHERE color IS NOT NULL)
     ),
     uncoloured AS (
-      SELECT u.id, row_number() OVER (ORDER BY u."createdAt", u.id) AS n
-      FROM neon_auth."user" AS u
-      LEFT JOIN user_profiles AS p ON p.user_id = u.id
-      WHERE p.color IS NULL
+      SELECT id, row_number() OVER (ORDER BY created_at, id) AS n
+      FROM walkers
+      WHERE color IS NULL
     )
     INSERT INTO user_profiles (user_id, color)
     SELECT uncoloured.id, free.color

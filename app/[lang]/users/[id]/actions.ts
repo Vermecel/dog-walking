@@ -1,19 +1,25 @@
 'use server';
 
 import { refresh } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth/server';
 import { cleanName, NAME_MAX_LENGTH } from '@/lib/names';
 import { cleanPhone } from '@/lib/phone';
-import { setPhone, setUserColor } from '@/lib/profiles';
+import { localeFromFormData } from '@/lib/i18n';
+import { isUserId, setPhone, setUserColor } from '@/lib/profiles';
 import { isUserColor } from '@/lib/user-colors';
+import { removeWalker, updateWalker } from '@/lib/walkers';
 
 // What the profile forms get back. `code` names an entry in the dictionaries'
 // "errors" section; `message` is Neon Auth's own (English) text, for codes
 // the dictionaries don't cover.
 export type ProfileFormState = { ok: true; error?: never } | { error: { code: string; message?: string } } | null;
 
-// Both actions only ever change the signed-in user: the user id comes from
-// the session, never from the form, so nobody can edit someone else.
+// Accounts: these actions only ever change the signed-in user. Their id comes
+// from the session, never from the form, so nobody can edit someone else.
+// Walkers who haven't signed up (walkerId in the form) can be edited and
+// removed by anyone signed in; the database calls only touch rows that are
+// still such walkers, so an account's id in walkerId changes nothing.
 
 export async function updateProfile(_prev: ProfileFormState, formData: FormData): Promise<ProfileFormState> {
   const { data: session } = await auth.getSession();
@@ -31,13 +37,21 @@ export async function updateProfile(_prev: ProfileFormState, formData: FormData)
   const phone = typeof rawPhone === 'string' ? cleanPhone(rawPhone) : null;
   if (!phone) return { error: { code: 'phone_invalid' } };
 
+  const walkerId = formData.get('walkerId');
+  if (walkerId !== null) {
+    if (!isUserId(walkerId)) return { error: { code: 'walker_not_found' } };
+    const result = await updateWalker(walkerId, { name, phone, color });
+    refresh();
+    return result === 'ok' ? { ok: true } : { error: { code: result } };
+  }
+
   // The colour first: it's the one that can be refused (already taken)
   if (!(await setUserColor(user.id, color))) {
     refresh(); // show who took it
     return { error: { code: 'color_taken' } };
   }
 
-  await setPhone(user.id, phone);
+  if (!(await setPhone(user.id, phone))) return { error: { code: 'phone_taken' } };
 
   if (name !== user.name) {
     const { error } = await auth.updateUser({ name });
@@ -72,4 +86,15 @@ export async function changePassword(_prev: ProfileFormState, formData: FormData
   }
 
   return { ok: true };
+}
+
+export async function removeWalkerAction(_prev: ProfileFormState, formData: FormData): Promise<ProfileFormState> {
+  const { data: session } = await auth.getSession();
+  if (!session?.user) return { error: { code: 'not_signed_in' } };
+
+  const walkerId = formData.get('walkerId');
+  if (!isUserId(walkerId) || !(await removeWalker(walkerId))) {
+    return { error: { code: 'walker_not_found' } };
+  }
+  redirect(`/${localeFromFormData(formData)}/schedule`);
 }

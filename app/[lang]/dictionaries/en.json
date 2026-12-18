@@ -60,6 +60,8 @@
     "saveFailed": "Couldn't save the change. Try again.",
     "myProfile": "My profile",
     "walkers": "Walkers:",
+    "addWalker": "Add walker",
+    "notSignedUp": "Hasn't signed up yet",
     "phoneMissing": "Your profile doesn't have a phone number yet.",
     "addPhone": "Add it now",
     "signOut": "Sign out"
@@ -67,10 +69,12 @@
   "profile": {
     "backToSchedule": "Schedule",
     "memberSince": "Member since {date}",
+    "addedOn": "Added on {date} · hasn't signed up yet",
     "detailsTitle": "Details",
     "name": "Name",
     "email": "Email address",
     "onlyYou": "only visible to you",
+    "visibleToAll": "visible to everyone signed in",
     "phone": "Phone number",
     "phonePlaceholder": "06 12345678",
     "phoneMissing": "Missing: add it below",
@@ -78,6 +82,7 @@
     "upcomingWalks": "Upcoming walks",
     "noUpcomingWalks": "No walks planned.",
     "editTitle": "Edit profile",
+    "editWalkerTitle": "Edit walker",
     "takenBy": "taken by {name}",
     "save": "Save",
     "saving": "Saving…",
@@ -88,7 +93,23 @@
     "confirmPassword": "Repeat new password",
     "changePassword": "Change password",
     "changingPassword": "Changing…",
-    "passwordChanged": "Password changed. Other devices have been signed out."
+    "passwordChanged": "Password changed. Other devices have been signed out.",
+    "removeTitle": "Remove walker",
+    "removeExplanation": "Removes {name} and all their walks from the schedule.",
+    "remove": "Remove walker",
+    "removeConfirm": "Yes, remove",
+    "removing": "Removing…",
+    "cancel": "Cancel"
+  },
+  "walkers": {
+    "title": "Add walker",
+    "intro": "Add someone who hasn't signed up yet. They can be assigned walks right away. When they sign up with this phone number, their account takes over this walker, colour and walks included.",
+    "name": "Name",
+    "namePlaceholder": "John Doe",
+    "phone": "Phone number",
+    "phonePlaceholder": "06 12345678",
+    "submit": "Add walker",
+    "submitting": "Adding…"
   },
   "colors": {
     "red": "Red",
@@ -137,6 +158,11 @@
     "password_too_long": "The new password is too long.",
     "profile_update_failed": "Couldn't save your profile. Try again.",
     "password_change_failed": "Couldn't change your password. Try again.",
-    "phone_invalid": "Enter a valid phone number: 8 to 15 digits, optionally starting with +."
+    "phone_invalid": "Enter a valid phone number: 8 to 15 digits, optionally starting with +.",
+    "phone_taken": "Someone already has this phone number.",
+    "no_walker_match": "There's no walker with this phone number yet. Ask a coordinator to add you, then sign up with the same number.",
+    "walker_not_found": "This walker no longer exists, or has signed up in the meantime.",
+    "walker_create_failed": "Couldn't add the walker. Try again.",
+    "walker_remove_failed": "Couldn't remove the walker. Try again."
   }
 }

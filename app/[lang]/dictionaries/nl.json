@@ -60,6 +60,8 @@
     "saveFailed": "Opslaan is mislukt. Probeer het opnieuw.",
     "myProfile": "Mijn profiel",
     "walkers": "Uitlaters:",
+    "addWalker": "Uitlater toevoegen",
+    "notSignedUp": "Nog niet aangemeld",
     "phoneMissing": "Je profiel heeft nog geen telefoonnummer.",
     "addPhone": "Voeg het nu toe",
     "signOut": "Uitloggen"
@@ -67,10 +69,12 @@
   "profile": {
     "backToSchedule": "Rooster",
     "memberSince": "Lid sinds {date}",
+    "addedOn": "Toegevoegd op {date} · nog niet aangemeld",
     "detailsTitle": "Gegevens",
     "name": "Naam",
     "email": "E-mailadres",
     "onlyYou": "alleen zichtbaar voor jou",
+    "visibleToAll": "zichtbaar voor iedereen die is ingelogd",
     "phone": "Telefoonnummer",
     "phonePlaceholder": "06 12345678",
     "phoneMissing": "Ontbreekt: vul het hieronder in",
@@ -78,6 +82,7 @@
     "upcomingWalks": "Komende wandelingen",
     "noUpcomingWalks": "Geen wandelingen gepland.",
     "editTitle": "Profiel bewerken",
+    "editWalkerTitle": "Uitlater bewerken",
     "takenBy": "in gebruik door {name}",
     "save": "Opslaan",
     "saving": "Opslaan…",
@@ -88,7 +93,23 @@
     "confirmPassword": "Herhaal nieuw wachtwoord",
     "changePassword": "Wachtwoord wijzigen",
     "changingPassword": "Wijzigen…",
-    "passwordChanged": "Wachtwoord gewijzigd. Andere apparaten zijn uitgelogd."
+    "passwordChanged": "Wachtwoord gewijzigd. Andere apparaten zijn uitgelogd.",
+    "removeTitle": "Uitlater verwijderen",
+    "removeExplanation": "Verwijdert {name} en al diens wandelingen uit het rooster.",
+    "remove": "Uitlater verwijderen",
+    "removeConfirm": "Ja, verwijderen",
+    "removing": "Verwijderen…",
+    "cancel": "Annuleren"
+  },
+  "walkers": {
+    "title": "Uitlater toevoegen",
+    "intro": "Voeg iemand toe die zich nog niet heeft aangemeld. Diegene kan meteen wandelingen krijgen. Meldt diegene zich aan met dit telefoonnummer, dan neemt het account deze uitlater over, inclusief kleur en wandelingen.",
+    "name": "Naam",
+    "namePlaceholder": "Jan Jansen",
+    "phone": "Telefoonnummer",
+    "phonePlaceholder": "06 12345678",
+    "submit": "Uitlater toevoegen",
+    "submitting": "Toevoegen…"
   },
   "colors": {
     "red": "Rood",
@@ -137,6 +158,11 @@
     "password_too_long": "Het nieuwe wachtwoord is te lang.",
     "profile_update_failed": "Je profiel kon niet worden opgeslagen. Probeer het opnieuw.",
     "password_change_failed": "Je wachtwoord kon niet worden gewijzigd. Probeer het opnieuw.",
-    "phone_invalid": "Vul een geldig telefoonnummer in: 8 tot 15 cijfers, eventueel beginnend met +."
+    "phone_invalid": "Vul een geldig telefoonnummer in: 8 tot 15 cijfers, eventueel beginnend met +.",
+    "phone_taken": "Iemand anders heeft dit telefoonnummer al.",
+    "no_walker_match": "Er is nog geen uitlater met dit telefoonnummer. Vraag een coördinator om je toe te voegen en meld je daarna aan met hetzelfde nummer.",
+    "walker_not_found": "Deze uitlater bestaat niet meer, of heeft zich inmiddels aangemeld.",
+    "walker_create_failed": "De uitlater kon niet worden toegevoegd. Probeer het opnieuw.",
+    "walker_remove_failed": "De uitlater kon niet worden verwijderd. Probeer het opnieuw."
   }
 }

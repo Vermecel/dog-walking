@@ -26,6 +26,9 @@ import { MonthView, WeekView } from './calendar-views';
 
 type View = 'week' | 'month';
 
+// A rounded link in the walkers row (outline colour and style added per use)
+const walkerChip = 'flex items-center gap-2 rounded-full px-3 py-1 text-sm outline-1 hover:bg-gray-100 dark:hover:bg-white/5';
+
 type SearchParams = Record<string, string | string[] | undefined>;
 
 export default async function SchedulePage({ params, searchParams }: PageProps<'/[lang]/schedule'>) {
@@ -166,12 +169,22 @@ async function Schedule({ locale, text, searchParams }: ScheduleProps) {
           <Link
             key={user.id}
             href={`/${locale}/users/${user.id}`}
-            className="flex items-center gap-2 rounded-full px-3 py-1 text-sm outline-1 outline-gray-300 hover:bg-gray-100 dark:outline-white/10 dark:hover:bg-white/5"
+            // Dashed: hasn't signed up yet
+            title={user.pending ? text.notSignedUp : undefined}
+            className={`${walkerChip} ${
+              user.pending
+                ? 'outline-dashed outline-gray-400 dark:outline-gray-500'
+                : 'outline-gray-300 dark:outline-white/10'
+            }`}
           >
             <span aria-hidden className={`size-2.5 rounded-full ${userSwatchStyles[user.color]}`} />
             {user.name}
+            {user.pending && <span className="sr-only"> ({text.notSignedUp})</span>}
           </Link>
         ))}
+        <Link href={`/${locale}/walkers/new`} className={`${walkerChip} font-semibold outline-gray-300 dark:outline-white/10`}>
+          + {text.addWalker}
+        </Link>
       </section>
     </div>
   );

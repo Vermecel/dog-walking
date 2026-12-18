@@ -4,8 +4,7 @@ import type { AuthFormState } from '@/app/ui/auth-form';
 import { auth } from '@/lib/auth/server';
 import { localeFromFormData } from '@/lib/i18n';
 import { cleanPhone } from '@/lib/phone';
-import { setPhone } from '@/lib/profiles';
-import { assignMissingUserColors } from '@/lib/user-colors';
+import { claimWalker, hasWalkerWithPhone } from '@/lib/walkers';
 import { redirect } from 'next/navigation';
 
 export async function signUpWithEmail(
@@ -18,7 +17,6 @@ export async function signUpWithEmail(
     return { error: { code: 'email_required' } };
   }
 
-  // Checked before the account is made, so a bad number can't leave an account without one
   const phone = cleanPhone(String(formData.get('phone') ?? ''));
   if (!phone) {
     return { error: { code: 'phone_invalid' } };
@@ -27,6 +25,13 @@ export async function signUpWithEmail(
   // Restrict sign ups based on codeword
   if (formData.get('codeword') != process.env.CODEWORD) {
     return { error: { code: 'invalid_codeword' } };
+  }
+
+  // Only people added as a walker can sign up: their phone number must match
+  // one. Checked after the codeword, so strangers can't use this form to find
+  // out which numbers are registered.
+  if (!(await hasWalkerWithPhone(phone))) {
+    return { error: { code: 'no_walker_match' } };
   }
 
   const { data, error } = await auth.signUp.email({
@@ -39,20 +44,16 @@ export async function signUpWithEmail(
     return { error: { code: error.code ?? 'sign_up_failed', message: error.message } };
   }
 
-  // The account exists now, so a failure here can't undo it; they can still
-  // add their number on their profile page, which asks for it when missing
+  // The new account takes over the walker: their colour, phone number and
+  // walks move to it, and the walker itself is gone. The account's name and
+  // password are the ones from this form. The account exists by now, so a
+  // failure here can't undo the sign-up; it's logged to sort out by hand.
   try {
-    await setPhone(data.user.id, phone);
-  } catch (phoneError) {
-    console.error('Could not store the new user\'s phone number', phoneError);
-  }
-
-  // Give the new account its own colour for the schedule. Not worth failing the
-  // sign-up over: without one, their walks show in a fallback colour.
-  try {
-    await assignMissingUserColors();
-  } catch (colorError) {
-    console.error('Could not assign a colour to the new user', colorError);
+    if (!(await claimWalker(phone, data.user.id))) {
+      console.error('Sign-up: the walker with this phone number was gone; account', data.user.id, 'got a profile of its own');
+    }
+  } catch (claimError) {
+    console.error('Sign-up: could not hand the walker over to account', data.user.id, claimError);
   }
 
   redirect(`/${localeFromFormData(formData)}/schedule`);

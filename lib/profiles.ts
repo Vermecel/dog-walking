@@ -7,7 +7,10 @@ export type Profile = {
   id: string;
   name: string;
   color: UserColor;
-  memberSince: Date;
+  // For an account: when it signed up. For a walker who hasn't signed up yet
+  // (pending): when they were added.
+  since: Date;
+  pending: boolean;
 };
 
 // A walk someone is assigned to
@@ -23,19 +26,19 @@ export function isUserId(value: unknown): value is string {
   return typeof value === 'string' && UUID.test(value);
 }
 
-// A user's public profile, or null if there's no such (or a banned) user
+// Someone's public profile (account or walker), or null if there's no such
+// person (or a banned account)
 export async function getProfile(userId: string): Promise<Profile | null> {
   if (!isUserId(userId)) return null;
   const rows = (await sql`
-    SELECT u.id::text AS id, u.name, u."createdAt" AS "memberSince", c.color
-    FROM neon_auth."user" AS u
-    LEFT JOIN user_profiles AS c ON c.user_id = u.id
-    WHERE u.id = ${userId} AND u.banned IS NOT TRUE
-  `) as { id: string; name: string; memberSince: Date; color: string | null }[];
+    SELECT id::text AS id, name, created_at AS since, color, pending
+    FROM walkers
+    WHERE id = ${userId}::uuid
+  `) as { id: string; name: string; since: Date; color: string | null; pending: boolean }[];
 
   const row = rows[0];
   if (!row) return null;
-  return { ...row, memberSince: new Date(row.memberSince), color: userColorOrFallback(row.color, row.id) };
+  return { ...row, since: new Date(row.since), color: userColorOrFallback(row.color, row.id) };
 }
 
 // The user's next walks, from `fromDate` (YYYY-MM-DD) on, soonest first
@@ -51,13 +54,12 @@ export async function getUpcomingWalks(userId: string, fromDate: string, limit =
   return rows as UpcomingWalk[];
 }
 
-// Which user has each colour, so the colour picker can show who took what
+// Who has each colour, so the colour picker can show who took what
 export async function getColorOwners(): Promise<Partial<Record<UserColor, { id: string; name: string }>>> {
   const rows = (await sql`
-    SELECT c.color, u.id::text AS id, u.name
-    FROM user_profiles AS c
-    JOIN neon_auth."user" AS u ON u.id = c.user_id
-    WHERE c.color IS NOT NULL
+    SELECT color, id::text AS id, name
+    FROM walkers
+    WHERE color IS NOT NULL
   `) as { color: UserColor; id: string; name: string }[];
   return Object.fromEntries(rows.map(({ color, id, name }) => [color, { id, name }]));
 }
@@ -77,17 +79,26 @@ export async function setUserColor(userId: string, color: UserColor): Promise<bo
   }
 }
 
-// The user's phone number (stored form, see lib/phone.ts), or null if they
-// have none yet. Private: only call this for the signed-in user themselves.
+// The phone number (stored form, see lib/phone.ts), or null if there's none
+// yet. Private: only call this for the signed-in user themselves, or for a
+// walker who hasn't signed up (whom everyone signed in may manage).
 export async function getPhone(userId: string): Promise<string | null> {
   const rows = (await sql`SELECT phone FROM user_profiles WHERE user_id = ${userId}`) as { phone: string }[];
   return rows[0]?.phone ?? null;
 }
 
-// Stores the user's phone number; `phone` must already be cleaned by cleanPhone
-export async function setPhone(userId: string, phone: string): Promise<void> {
-  await sql`
-    INSERT INTO user_profiles (user_id, phone) VALUES (${userId}, ${phone})
-    ON CONFLICT (user_id) DO UPDATE SET phone = EXCLUDED.phone
-  `;
+// Stores the user's phone number; `phone` must already be cleaned by
+// cleanPhone. Returns false if someone else (an account or a walker) has it:
+// phone numbers are unique, because sign-up matches walkers by them.
+export async function setPhone(userId: string, phone: string): Promise<boolean> {
+  try {
+    await sql`
+      INSERT INTO user_profiles (user_id, phone) VALUES (${userId}, ${phone})
+      ON CONFLICT (user_id) DO UPDATE SET phone = EXCLUDED.phone
+    `;
+    return true;
+  } catch (error) {
+    if ((error as { code?: string }).code === '23505') return false; // unique_violation
+    throw error;
+  }
 }
