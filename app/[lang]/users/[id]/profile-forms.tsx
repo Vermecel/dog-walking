@@ -1,0 +1,195 @@
+'use client';
+
+import { startTransition, useActionState, useState, type FormEvent, type ReactNode } from 'react';
+import type { Dictionary } from '@/app/[lang]/dictionaries';
+import { errorText } from '@/app/ui/auth-form';
+import { card, input, label } from '@/app/ui/styles';
+import { userSwatchStyles } from '@/app/ui/user-color-styles';
+import type { Locale } from '@/lib/i18n';
+import { cleanName, NAME_MAX_LENGTH } from '@/lib/names';
+import { userColors, type UserColor } from '@/lib/user-color-palette';
+import { changePassword, updateProfile, type ProfileFormState } from './actions';
+
+type Text = Dictionary['profile'];
+type Errors = Dictionary['errors'];
+
+const saveButton =
+  'rounded-md bg-indigo-600 px-3 py-1.5 text-sm/6 font-semibold text-white hover:bg-indigo-500 disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-400';
+
+type ProfileFormProps = {
+  locale: Locale;
+  myId: string;
+  name: string;
+  color: UserColor;
+  colorOwners: Partial<Record<UserColor, { id: string; name: string }>>;
+  text: Text;
+  colorNames: Dictionary['colors'];
+  errors: Errors;
+};
+
+// Name and colour. The inputs are controlled so a refused save (say, a colour
+// someone just took) keeps what was typed. The form is submitted by hand
+// rather than through <form action>, because React resets a form after its
+// action runs, which would leave the colour buttons out of step with the state.
+export function ProfileForm({ locale, myId, name, color, colorOwners, text, colorNames, errors }: ProfileFormProps) {
+  const [state, formAction, isPending] = useActionState(updateProfile, null);
+  const [nameValue, setNameValue] = useState(name);
+  const [colorValue, setColorValue] = useState<UserColor>(color);
+  const isUnchanged = cleanName(nameValue) === name && colorValue === color;
+
+  // Once a save comes back from the server, show the stored values (the name
+  // as cleaned up by the server, e.g. without double spaces)
+  const [saved, setSaved] = useState({ name, color });
+  if (saved.name !== name || saved.color !== color) {
+    setSaved({ name, color });
+    setNameValue(name);
+    setColorValue(color);
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => formAction(formData));
+  }
+
+  return (
+    <FormCard
+      id="edit"
+      title={text.editTitle}
+      onSubmit={handleSubmit}
+      state={state}
+      success={text.saved}
+      error={errorText(errors, locale, state, 'profile_update_failed')}
+      submit={
+        <button type="submit" disabled={isPending || isUnchanged} className={saveButton}>
+          {isPending ? text.saving : text.save}
+        </button>
+      }
+    >
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="name" className={label}>
+          {text.name}
+        </label>
+        <input
+          id="name"
+          name="name"
+          required
+          maxLength={NAME_MAX_LENGTH}
+          autoComplete="name"
+          value={nameValue}
+          onChange={(event) => setNameValue(event.target.value)}
+          className={input}
+        />
+      </div>
+
+      <fieldset className="flex flex-col gap-2">
+        <legend className={`${label} mb-2`}>{text.color}</legend>
+        <div className="flex flex-wrap gap-3">
+          {userColors.map((option) => {
+            const owner = colorOwners[option];
+            const takenByOther = owner !== undefined && owner.id !== myId;
+            const description = takenByOther
+              ? `${colorNames[option]} · ${text.takenBy.replace('{name}', owner.name)}`
+              : colorNames[option];
+            return (
+              <label
+                key={option}
+                title={description}
+                className="rounded-full p-0.5 outline-offset-2 has-checked:outline-2 has-checked:outline-gray-900 has-focus-visible:outline-2 has-focus-visible:outline-indigo-500 has-disabled:cursor-not-allowed has-disabled:opacity-25 has-enabled:cursor-pointer dark:has-checked:outline-white"
+              >
+                <input
+                  type="radio"
+                  name="color"
+                  value={option}
+                  checked={colorValue === option}
+                  onChange={() => setColorValue(option)}
+                  disabled={takenByOther}
+                  aria-label={description}
+                  className="sr-only"
+                />
+                <span aria-hidden className={`block size-7 rounded-full ${userSwatchStyles[option]}`} />
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+    </FormCard>
+  );
+}
+
+type PasswordFormProps = { locale: Locale; text: Text; errors: Errors };
+
+// Current password, then the new one twice. The browser empties the fields
+// after each attempt, which is what you want for passwords.
+export function PasswordForm({ locale, text, errors }: PasswordFormProps) {
+  const [state, formAction, isPending] = useActionState(changePassword, null);
+
+  return (
+    <FormCard
+      id="password"
+      title={text.passwordTitle}
+      action={formAction}
+      state={state}
+      success={text.passwordChanged}
+      error={errorText(errors, locale, state, 'password_change_failed')}
+      submit={
+        <button type="submit" disabled={isPending} className={saveButton}>
+          {isPending ? text.changingPassword : text.changePassword}
+        </button>
+      }
+    >
+      <PasswordField id="currentPassword" label={text.currentPassword} autoComplete="current-password" />
+      <PasswordField id="newPassword" label={text.newPassword} autoComplete="new-password" minLength={8} />
+      <PasswordField id="confirmPassword" label={text.confirmPassword} autoComplete="new-password" minLength={8} />
+    </FormCard>
+  );
+}
+
+function PasswordField({ id, label: text, ...props }: { id: string; label: string; autoComplete: string; minLength?: number }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className={label}>
+        {text}
+      </label>
+      <input id={id} name={id} type="password" required maxLength={128} className={input} {...props} />
+    </div>
+  );
+}
+
+// A form either runs an action (and is reset afterwards) or handles its own submit
+type FormCardProps = (
+  | { action: (formData: FormData) => void; onSubmit?: never }
+  | { onSubmit: (event: FormEvent<HTMLFormElement>) => void; action?: never }
+) & {
+  id: string;
+  title: string;
+  state: ProfileFormState;
+  success: string;
+  error?: string;
+  submit: ReactNode;
+  children: ReactNode;
+};
+
+// A titled section holding a form, its message and its submit button
+function FormCard({ id, title, action, onSubmit, state, success, error, submit, children }: FormCardProps) {
+  return (
+    <section className={card} aria-labelledby={id}>
+      <h2 id={id} className="mb-4 text-lg font-semibold">
+        {title}
+      </h2>
+      <form action={action} onSubmit={onSubmit} className="flex flex-col gap-4">
+        {children}
+        <div className="flex items-center justify-end gap-3">
+          <p role="status" className="text-sm">
+            {error ? (
+              <span className="text-red-500">{error}</span>
+            ) : (
+              state && 'ok' in state && <span className="text-emerald-600 dark:text-emerald-400">{success}</span>
+            )}
+          </p>
+          {submit}
+        </div>
+      </form>
+    </section>
+  );
+}

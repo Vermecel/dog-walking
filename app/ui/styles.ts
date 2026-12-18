@@ -29,3 +29,11 @@ export const label = 'block text-sm font-medium text-gray-900 dark:text-gray-100
 
 export const input =
   'block w-full rounded-md bg-white px-2 py-1.5 text-gray-900 outline-1 outline-gray-300 placeholder:text-gray-400 focus:outline-indigo-500 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500';
+
+// Small outlined button or link (schedule navigation, sign out, back links)
+export const smallButton =
+  'rounded-md px-3 py-1.5 text-sm/6 font-semibold outline-1 outline-gray-300 hover:bg-gray-100 dark:outline-white/10 dark:hover:bg-white/5';
+
+// A white (dark: faintly lighter) panel with a border, for page sections
+export const card =
+  'rounded-lg border border-gray-200 bg-white p-6 dark:border-white/10 dark:bg-white/5';

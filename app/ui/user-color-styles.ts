@@ -1,4 +1,4 @@
-import type { UserColor } from '@/lib/user-colors';
+import type { UserColor } from '@/lib/user-color-palette';
 
 // Classes for a walk block, per user colour, in light and dark mode: a tinted
 // background, readable text and a strong left edge. Written out in full so

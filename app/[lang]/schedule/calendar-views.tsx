@@ -105,7 +105,8 @@ function WalkList({ day, dayLabel, walkTimes, assignments, text, compact = false
         const name = assignee?.name ?? text.unassigned;
 
         return (
-          <li key={walk.id} title={`${walk.time} · ${name}`}>
+          // Hover text: time, name and the full note (blocks may cut it short)
+          <li key={walk.id} title={[`${walk.time} · ${name}`, assignee?.note].filter(Boolean).join('\n')}>
             <WalkSlot
               slot={{
                 date: toISODate(day),
@@ -113,6 +114,7 @@ function WalkList({ day, dayLabel, walkTimes, assignments, text, compact = false
                 walkTimeId: walk.id,
                 time: walk.time,
                 assigneeId: assignee?.userId ?? null,
+                note: assignee?.note ?? null,
               }}
               className={`rounded-md border-l-4 ${assignee ? userColorStyles[assignee.color] : unassignedStyle} ${
                 compact ? 'px-1.5 py-0.5 text-xs' : 'px-2 py-1.5 text-sm'
@@ -121,8 +123,14 @@ function WalkList({ day, dayLabel, walkTimes, assignments, text, compact = false
               <span className={compact ? 'flex gap-1.5' : 'flex flex-col'}>
                 <time className="font-semibold tabular-nums">{walk.time}</time>
                 <span className={`truncate ${assignee ? 'font-medium' : 'italic'}`}>{name}</span>
+                {/* Month view: just a marker that there's a note */}
+                {compact && assignee?.note && <span aria-hidden="true">✎</span>}
               </span>
-              {assignee && assignee.note && !compact && <span className="block text-xs">{assignee.note}</span>}
+              {/* Week view: the note, up to three lines, line breaks kept. React
+                  shows it as plain text, so any HTML in it is never run. */}
+              {!compact && assignee?.note && (
+                <span className="mt-0.5 line-clamp-3 block text-xs break-words whitespace-pre-line">{assignee.note}</span>
+              )}
             </WalkSlot>
           </li>
         );

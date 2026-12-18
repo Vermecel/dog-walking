@@ -18,15 +18,12 @@ import { getScheduleUsers } from '@/lib/users';
 import { getWalkTimes } from '@/lib/walk-times';
 import { signOut } from '../auth/sign-out/actions';
 import { getDictionary, localeFromParams, type Dictionary } from '../dictionaries';
-import { mutedText, page } from '@/app/ui/styles';
+import { mutedText, page, smallButton as navButton } from '@/app/ui/styles';
+import { userSwatchStyles } from '@/app/ui/user-color-styles';
 import { AssignPicker } from './assign';
 import { MonthView, WeekView } from './calendar-views';
 
 type View = 'week' | 'month';
-
-// Small outlined buttons: previous/today/next and sign out
-const navButton =
-  'rounded-md px-3 py-1.5 text-sm/6 font-semibold outline-1 outline-gray-300 hover:bg-gray-100 dark:outline-white/10 dark:hover:bg-white/5';
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -52,7 +49,7 @@ type ScheduleProps = {
 };
 
 async function Schedule({ locale, text, searchParams }: ScheduleProps) {
-  await requireUser(locale);
+  const me = await requireUser(locale);
 
   // ?view=week|month&date=YYYY-MM-DD; anything else falls back to this week
   const query = await searchParams;
@@ -68,8 +65,9 @@ async function Schedule({ locale, text, searchParams }: ScheduleProps) {
     getScheduleUsers(),
   ]);
   const slotText = { noWalks: text.noWalks, unassigned: text.unassigned };
-  const { pickTitle, unassigned, cancel, saveFailed } = text;
-  const pickerText = { pickTitle, unassigned, cancel, saveFailed }; // only what the browser needs
+  // Only the text the dialog needs is sent to the browser
+  const { pickTitle, walker, search, noMatches, unassigned, note, notePlaceholder, noteNeedsWalker, save, saving, cancel, saveFailed } = text;
+  const pickerText = { pickTitle, walker, search, noMatches, unassigned, note, notePlaceholder, noteNeedsWalker, save, saving, cancel, saveFailed };
 
   const intlLocale = locale === 'nl' ? 'nl-NL' : 'en-GB';
   const monthYear = new Intl.DateTimeFormat(intlLocale, {
@@ -95,12 +93,17 @@ async function Schedule({ locale, text, searchParams }: ScheduleProps) {
           <h1 className="text-2xl/9 font-bold first-letter:uppercase">{title}</h1>
         </div>
 
-        <form action={signOut}>
-          <input type="hidden" name="lang" value={locale} />
-          <button type="submit" className={navButton}>
-            {text.signOut}
-          </button>
-        </form>
+        <div className="flex gap-2">
+          <Link className={navButton} href={`/${locale}/users/${me.id}`}>
+            {text.myProfile}
+          </Link>
+          <form action={signOut}>
+            <input type="hidden" name="lang" value={locale} />
+            <button type="submit" className={navButton}>
+              {text.signOut}
+            </button>
+          </form>
+        </div>
       </header>
 
       <nav className="flex flex-wrap items-center justify-between gap-4">
@@ -141,6 +144,23 @@ async function Schedule({ locale, text, searchParams }: ScheduleProps) {
           <MonthView date={date} today={now} locale={intlLocale} walkTimes={walkTimes} assignments={assignments} text={slotText} />
         )}
       </AssignPicker>
+
+      {/* Everyone's colour, each linking to their profile */}
+      <section aria-labelledby="walkers" className="flex flex-wrap items-center gap-2">
+        <h2 id="walkers" className={`${mutedText} mr-1 text-sm font-medium`}>
+          {text.walkers}
+        </h2>
+        {users.map((user) => (
+          <Link
+            key={user.id}
+            href={`/${locale}/users/${user.id}`}
+            className="flex items-center gap-2 rounded-full px-3 py-1 text-sm outline-1 outline-gray-300 hover:bg-gray-100 dark:outline-white/10 dark:hover:bg-white/5"
+          >
+            <span aria-hidden className={`size-2.5 rounded-full ${userSwatchStyles[user.color]}`} />
+            {user.name}
+          </Link>
+        ))}
+      </section>
     </div>
   );
 }

@@ -16,14 +16,14 @@ export type AuthFormState = { error: { code: string; message?: string } } | null
 
 type ErrorCode = keyof Dictionary['errors'];
 
-// The error to show, in the page's language
+// The error to show, in the page's language (auth and profile forms)
 export function errorText(
   errors: Dictionary['errors'],
   locale: Locale,
-  state: AuthFormState,
+  state: { error?: { code: string; message?: string } } | null,
   fallback: ErrorCode,
 ): string | undefined {
-  if (!state) return undefined;
+  if (!state?.error) return undefined;
   const { code, message } = state.error;
   if (code in errors) return errors[code as ErrorCode];
   // Unknown error: Neon Auth's message is English, so only show it on English pages

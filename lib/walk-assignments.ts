@@ -29,7 +29,7 @@ export async function getAssignments(first: Date, last: Date): Promise<Assignmen
     JOIN neon_auth."user" AS u ON u.id = a.user_id
     LEFT JOIN user_colors AS c ON c.user_id = a.user_id
     WHERE a.walk_date BETWEEN ${toISODate(first)} AND ${toISODate(last)}
-  `) as { date: string; walk_time_id: number; note: string | null, user_id: string; name: string; color: string | null }[];
+  `) as { date: string; walk_time_id: number; note: string | null; user_id: string; name: string; color: string | null }[];
 
   return new Map(
     rows.map((row) => [
@@ -38,20 +38,29 @@ export async function getAssignments(first: Date, last: Date): Promise<Assignmen
         userId: row.user_id,
         name: row.name,
         color: userColorOrFallback(row.color, row.user_id),
-        note: row.note
+        note: row.note,
       },
     ]),
   );
 }
 
-// Assigns a slot to a user, replacing whoever had it; null unassigns it.
-// The database rejects unknown walk times and users (foreign keys).
-export async function setAssignment(date: Date, walkTimeId: number, userId: string | null): Promise<void> {
+// Assigns a slot to a user with an optional note, replacing whoever (and
+// whatever note) it had. A null user unassigns it, which also removes its note,
+// since a note belongs to an assignment. The database rejects unknown walk
+// times and users (foreign keys). The note is sent as a query parameter, so
+// its text is stored as-is and can never change the SQL.
+export async function setAssignment(
+  date: Date,
+  walkTimeId: number,
+  userId: string | null,
+  note: string | null,
+): Promise<void> {
   if (userId) {
     await sql`
-      INSERT INTO walk_assignments (walk_date, walk_time_id, user_id)
-      VALUES (${toISODate(date)}, ${walkTimeId}, ${userId}::uuid)
-      ON CONFLICT (walk_date, walk_time_id) DO UPDATE SET user_id = EXCLUDED.user_id
+      INSERT INTO walk_assignments (walk_date, walk_time_id, user_id, note)
+      VALUES (${toISODate(date)}, ${walkTimeId}, ${userId}::uuid, ${note})
+      ON CONFLICT (walk_date, walk_time_id)
+        DO UPDATE SET user_id = EXCLUDED.user_id, note = EXCLUDED.note
     `;
   } else {
     await sql`
