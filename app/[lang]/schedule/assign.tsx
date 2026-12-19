@@ -31,18 +31,32 @@ export type PickerText = Pick<
   | 'saving'
   | 'cancel'
   | 'saveFailed'
+  | 'slotTaken'
 >;
 
-const OpenPicker = createContext<(slot: Slot) => void>(() => {});
+type PickerContext = { open: (slot: Slot) => void; canReassign: boolean };
+const OpenPicker = createContext<PickerContext>({ open: () => {}, canReassign: false });
+
+type AssignPickerProps = {
+  users: ScheduleUser[];
+  meId: string;
+  // Whether the signed-in user may reassign any walk (lib/roles.ts). If not,
+  // they can only take an unassigned walk themselves: assigned walks aren't
+  // clickable, and the dialog only offers them. The server checks this too.
+  canReassign: boolean;
+  text: PickerText;
+  children: ReactNode;
+};
 
 // Wraps the calendar: provides the one dialog that every WalkSlot opens
-export function AssignPicker({ users, text, children }: { users: ScheduleUser[]; text: PickerText; children: ReactNode }) {
+export function AssignPicker({ users, meId, canReassign, text, children }: AssignPickerProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [slot, setSlot] = useState<Slot | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const open = useCallback((newSlot: Slot) => setSlot(newSlot), []);
   const close = useCallback(() => dialog.current?.close(), []);
+  const pickable = canReassign ? users : users.filter((user) => user.id === meId);
 
   // Show the dialog once it has the chosen slot's content
   useEffect(() => {
@@ -50,7 +64,7 @@ export function AssignPicker({ users, text, children }: { users: ScheduleUser[];
   }, [slot]);
 
   return (
-    <OpenPicker value={open}>
+    <OpenPicker value={{ open, canReassign }}>
       {children}
 
       <dialog
@@ -68,7 +82,8 @@ export function AssignPicker({ users, text, children }: { users: ScheduleUser[];
           <AssignForm
             key={`${slot.date}|${slot.walkTimeId}`}
             slot={slot}
-            users={users}
+            users={pickable}
+            initialUserId={canReassign ? slot.assigneeId : meId}
             text={text}
             onSavingChange={setIsSaving}
             onDone={close}
@@ -81,24 +96,25 @@ export function AssignPicker({ users, text, children }: { users: ScheduleUser[];
 
 type AssignFormProps = {
   slot: Slot;
+  initialUserId: string | null;
   users: ScheduleUser[];
   text: PickerText;
   onSavingChange: (saving: boolean) => void;
   onDone: () => void;
 };
 
-function AssignForm({ slot, users, text, onSavingChange, onDone }: AssignFormProps) {
+function AssignForm({ slot, initialUserId, users, text, onSavingChange, onDone }: AssignFormProps) {
   const noteId = useId();
-  const [userId, setUserId] = useState(slot.assigneeId);
+  const [userId, setUserId] = useState(initialUserId);
   const [note, setNote] = useState(slot.note ?? '');
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   // A note belongs to an assignment: none without someone assigned
   const canHaveNote = userId !== null;
 
   function save() {
-    setFailed(false);
+    setFailed(null);
     onSavingChange(true);
     startTransition(async () => {
       // The note is sent as plain data; the server cleans, checks and stores it
@@ -106,7 +122,7 @@ function AssignForm({ slot, users, text, onSavingChange, onDone }: AssignFormPro
       onSavingChange(false);
       // On success the schedule re-renders with the change (see the action)
       if (result.ok) onDone();
-      else setFailed(true);
+      else setFailed(result.reason === 'taken' ? text.slotTaken : text.saveFailed);
     });
   }
 
@@ -157,7 +173,7 @@ function AssignForm({ slot, users, text, onSavingChange, onDone }: AssignFormPro
 
       {failed && (
         <p className="text-sm text-red-500" role="alert">
-          {text.saveFailed}
+          {failed}
         </p>
       )}
 
@@ -178,9 +194,11 @@ function AssignForm({ slot, users, text, onSavingChange, onDone }: AssignFormPro
   );
 }
 
-// A walk block that opens the dialog for its slot when clicked
+// A walk block that opens the dialog for its slot when clicked. Someone who
+// can't reassign walks only gets a button on unassigned walks.
 export function WalkSlot({ slot, className, children }: { slot: Slot; className: string; children: ReactNode }) {
-  const open = useContext(OpenPicker);
+  const { open, canReassign } = useContext(OpenPicker);
+  if (!canReassign && slot.assigneeId) return <div className={className}>{children}</div>;
   return (
     <button
       type="button"

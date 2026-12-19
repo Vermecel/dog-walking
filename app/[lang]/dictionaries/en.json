@@ -58,6 +58,7 @@
     "saving": "Saving…",
     "cancel": "Cancel",
     "saveFailed": "Couldn't save the change. Try again.",
+    "slotTaken": "Someone else just took this walk.",
     "myProfile": "My profile",
     "walkers": "Walkers:",
     "addWalker": "Add walker",
@@ -74,10 +75,17 @@
     "name": "Name",
     "email": "Email address",
     "onlyYou": "only visible to you",
-    "visibleToAll": "visible to everyone signed in",
+    "visibleToTeam": "visible to dog owners and admins",
     "phone": "Phone number",
     "phonePlaceholder": "06 12345678",
     "phoneMissing": "Missing: add it below",
+    "role": "Role",
+    "roleTitle": "Role",
+    "roleDescriptions": {
+      "walker": "Can take open walks for themselves.",
+      "owner": "Can also add and edit walkers, and assign any walk to anyone.",
+      "admin": "Can also remove walkers and change other people's roles."
+    },
     "color": "Colour",
     "upcomingWalks": "Upcoming walks",
     "noUpcomingWalks": "No walks planned.",
@@ -133,6 +141,11 @@
     "pink": "Pink",
     "light-pink": "Light pink"
   },
+  "roles": {
+    "walker": "Walker",
+    "owner": "Dog owner",
+    "admin": "Admin"
+  },
   "errors": {
     "email_required": "Email address must be provided.",
     "invalid_codeword": "Codeword is incorrect.",
@@ -163,6 +176,10 @@
     "no_walker_match": "There's no walker with this phone number yet. Ask a coordinator to add you, then sign up with the same number.",
     "walker_not_found": "This walker no longer exists, or has signed up in the meantime.",
     "walker_create_failed": "Couldn't add the walker. Try again.",
-    "walker_remove_failed": "Couldn't remove the walker. Try again."
+    "walker_remove_failed": "Couldn't remove the walker. Try again.",
+    "forbidden": "You don't have permission to do this.",
+    "invalid_role": "Pick one of the roles.",
+    "cannot_change_own_role": "You can't change your own role.",
+    "role_change_failed": "Couldn't change the role. Try again."
   }
 }

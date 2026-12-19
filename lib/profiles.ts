@@ -1,4 +1,5 @@
 import { sql } from './db';
+import { isRole, type Role } from './roles';
 import { userColorOrFallback, type UserColor } from './user-colors';
 
 // What anyone signed in may see about a user. The email address is left out
@@ -11,6 +12,7 @@ export type Profile = {
   // (pending): when they were added.
   since: Date;
   pending: boolean;
+  role: Role;
 };
 
 // A walk someone is assigned to
@@ -31,14 +33,19 @@ export function isUserId(value: unknown): value is string {
 export async function getProfile(userId: string): Promise<Profile | null> {
   if (!isUserId(userId)) return null;
   const rows = (await sql`
-    SELECT id::text AS id, name, created_at AS since, color, pending
+    SELECT id::text AS id, name, created_at AS since, color, pending, role
     FROM walkers
     WHERE id = ${userId}::uuid
-  `) as { id: string; name: string; since: Date; color: string | null; pending: boolean }[];
+  `) as { id: string; name: string; since: Date; color: string | null; pending: boolean; role: string | null }[];
 
   const row = rows[0];
   if (!row) return null;
-  return { ...row, since: new Date(row.since), color: userColorOrFallback(row.color, row.id) };
+  return {
+    ...row,
+    since: new Date(row.since),
+    color: userColorOrFallback(row.color, row.id),
+    role: isRole(row.role) ? row.role : null,
+  };
 }
 
 // The user's next walks, from `fromDate` (YYYY-MM-DD) on, soonest first
@@ -101,4 +108,24 @@ export async function setPhone(userId: string, phone: string): Promise<boolean> 
     if ((error as { code?: string }).code === '23505') return false; // unique_violation
     throw error;
   }
+}
+
+// Someone's role (null: a walker, the default). See lib/roles.ts.
+export async function getRole(userId: string): Promise<Role> {
+  const rows = (await sql`SELECT role FROM user_profiles WHERE user_id = ${userId}::uuid`) as { role: string | null }[];
+  const role = rows[0]?.role ?? null;
+  return isRole(role) ? role : null;
+}
+
+// Sets someone's role (an account or a walker who hasn't signed up). Returns
+// false if there's no such person. An account without a user_profiles row
+// gets one.
+export async function setRole(userId: string, role: Role): Promise<boolean> {
+  const rows = await sql`
+    INSERT INTO user_profiles (user_id, role)
+    SELECT id, ${role} FROM walkers WHERE id = ${userId}::uuid
+    ON CONFLICT (user_id) DO UPDATE SET role = EXCLUDED.role
+    RETURNING 1
+  `;
+  return rows.length > 0;
 }

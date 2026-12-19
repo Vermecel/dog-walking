@@ -22,19 +22,24 @@ CREATE TABLE IF NOT EXISTS user_profiles (
   -- Colour in the schedule: an id from lib/user-color-palette.ts. UNIQUE: no
   -- two people share one. Empty only if every palette colour is taken.
   color      text UNIQUE,
+  -- What they may do (see lib/roles.ts): NULL is the default, a walker;
+  -- 'owner' is a dog owner; 'admin' can do the most. Separate from
+  -- neon_auth."user".role, which belongs to Neon Auth's admin plugin.
+  role       text CHECK (role IN ('admin', 'owner')),
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT user_profiles_walker_has_phone CHECK (name IS NULL OR phone IS NOT NULL)
 );
 
 -- Everyone, in one list: accounts (banned ones left out) and walkers who
 -- haven't signed up (pending). The app reads people through this view.
+-- (Recreate with DROP VIEW first when its columns change.)
 CREATE OR REPLACE VIEW walkers AS
-  SELECT u.id, u.name, u."createdAt" AS created_at, false AS pending, p.phone, p.color
+  SELECT u.id, u.name, u."createdAt" AS created_at, false AS pending, p.phone, p.color, p.role
   FROM neon_auth."user" AS u
   LEFT JOIN user_profiles AS p ON p.user_id = u.id
   WHERE u.banned IS NOT TRUE
   UNION ALL
-  SELECT p.user_id, p.name, p.created_at, true, p.phone, p.color
+  SELECT p.user_id, p.name, p.created_at, true, p.phone, p.color, p.role
   FROM user_profiles AS p
   WHERE p.name IS NOT NULL;
 
@@ -42,6 +47,10 @@ CREATE OR REPLACE VIEW walkers AS
 --
 -- Add a walker who hasn't signed up (the app does this at /walkers/new):
 --   INSERT INTO user_profiles (name, phone) VALUES ('Helga', '0612345678');
+--
+-- Give someone a role ('admin' or 'owner'; NULL makes them a walker again):
+--   UPDATE user_profiles SET role = 'admin'
+--   WHERE user_id = (SELECT id FROM walkers WHERE name = 'Helga');
 --
 -- Change someone's colour (must be unused, and one of the palette's ids):
 --   UPDATE user_profiles SET color = 'navy'

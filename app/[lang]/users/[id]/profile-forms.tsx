@@ -9,7 +9,8 @@ import type { Locale } from '@/lib/i18n';
 import { cleanName, NAME_MAX_LENGTH } from '@/lib/names';
 import { cleanPhone, PHONE_INPUT_MAX_LENGTH } from '@/lib/phone';
 import { userColors, type UserColor } from '@/lib/user-color-palette';
-import { changePassword, removeWalkerAction, updateProfile, type ProfileFormState } from './actions';
+import { roleChoices, roleKey, type Role } from '@/lib/roles';
+import { changePassword, changeRole, removeWalkerAction, updateProfile, type ProfileFormState } from './actions';
 
 type Text = Dictionary['profile'];
 type Errors = Dictionary['errors'];
@@ -145,6 +146,68 @@ export function ProfileForm({ locale, ownerId, walkerId, name, phone, color, col
             );
           })}
         </div>
+      </fieldset>
+    </FormCard>
+  );
+}
+
+type RoleFormProps = { locale: Locale; userId: string; role: Role; text: Text; roleNames: Dictionary['roles']; errors: Errors };
+
+// Admins: change someone else's role. A radio list with what each role may
+// do, submitted by hand (no form reset, like ProfileForm).
+export function RoleForm({ locale, userId, role, text, roleNames, errors }: RoleFormProps) {
+  const [state, formAction, isPending] = useActionState(changeRole, null);
+  const [value, setValue] = useState<Role>(role);
+
+  // After a save, show the stored role
+  const [saved, setSaved] = useState(role);
+  if (saved !== role) {
+    setSaved(role);
+    setValue(role);
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => formAction(formData));
+  }
+
+  return (
+    <FormCard
+      id="role"
+      title={text.roleTitle}
+      onSubmit={handleSubmit}
+      state={state}
+      success={text.saved}
+      error={errorText(errors, locale, state, 'role_change_failed')}
+      submit={
+        <button type="submit" disabled={isPending || value === role} className={saveButton}>
+          {isPending ? text.saving : text.save}
+        </button>
+      }
+    >
+      <input type="hidden" name="userId" value={userId} />
+      <fieldset className="flex flex-col gap-2">
+        <legend className="sr-only">{text.roleTitle}</legend>
+        {roleChoices.map((choice) => (
+          <label
+            key={roleKey(choice)}
+            className="flex cursor-pointer gap-3 rounded-md p-3 outline-1 outline-gray-200 has-checked:bg-indigo-50 has-checked:outline-2 has-checked:outline-indigo-500 dark:outline-white/10 dark:has-checked:bg-indigo-500/10"
+          >
+            <input
+              type="radio"
+              name="role"
+              value={choice ?? ''}
+              checked={value === choice}
+              onChange={() => setValue(choice)}
+              className="mt-0.5 accent-indigo-600"
+            />
+            <span className="flex flex-col text-sm">
+              <span className="font-semibold">{roleNames[roleKey(choice)]}</span>
+              <span className="text-gray-500 dark:text-gray-400">{text.roleDescriptions[roleKey(choice)]}</span>
+            </span>
+          </label>
+        ))}
       </fieldset>
     </FormCard>
   );

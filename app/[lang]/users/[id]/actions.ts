@@ -6,7 +6,8 @@ import { auth } from '@/lib/auth/server';
 import { cleanName, NAME_MAX_LENGTH } from '@/lib/names';
 import { cleanPhone } from '@/lib/phone';
 import { localeFromFormData } from '@/lib/i18n';
-import { isUserId, setPhone, setUserColor } from '@/lib/profiles';
+import { getRole, isUserId, setPhone, setRole, setUserColor } from '@/lib/profiles';
+import { canChangeRoles, canManageWalkers, canRemoveWalkers, isRole } from '@/lib/roles';
 import { isUserColor } from '@/lib/user-colors';
 import { removeWalker, updateWalker } from '@/lib/walkers';
 
@@ -17,9 +18,10 @@ export type ProfileFormState = { ok: true; error?: never } | { error: { code: st
 
 // Accounts: these actions only ever change the signed-in user. Their id comes
 // from the session, never from the form, so nobody can edit someone else.
-// Walkers who haven't signed up (walkerId in the form) can be edited and
-// removed by anyone signed in; the database calls only touch rows that are
-// still such walkers, so an account's id in walkerId changes nothing.
+// Walkers who haven't signed up (walkerId in the form) can be edited by anyone
+// with a role and removed by admins only (lib/roles.ts). The database
+// calls only touch rows that are still such walkers, so an account's id in
+// walkerId changes nothing.
 
 export async function updateProfile(_prev: ProfileFormState, formData: FormData): Promise<ProfileFormState> {
   const { data: session } = await auth.getSession();
@@ -40,6 +42,7 @@ export async function updateProfile(_prev: ProfileFormState, formData: FormData)
   const walkerId = formData.get('walkerId');
   if (walkerId !== null) {
     if (!isUserId(walkerId)) return { error: { code: 'walker_not_found' } };
+    if (!canManageWalkers(await getRole(user.id))) return { error: { code: 'forbidden' } };
     const result = await updateWalker(walkerId, { name, phone, color });
     refresh();
     return result === 'ok' ? { ok: true } : { error: { code: result } };
@@ -92,9 +95,29 @@ export async function removeWalkerAction(_prev: ProfileFormState, formData: Form
   const { data: session } = await auth.getSession();
   if (!session?.user) return { error: { code: 'not_signed_in' } };
 
+  if (!canRemoveWalkers(await getRole(session.user.id))) return { error: { code: 'forbidden' } };
+
   const walkerId = formData.get('walkerId');
   if (!isUserId(walkerId) || !(await removeWalker(walkerId))) {
     return { error: { code: 'walker_not_found' } };
   }
   redirect(`/${localeFromFormData(formData)}/schedule`);
+}
+
+// Changes someone else's role. Admins only, and never your own role, so the
+// last admin can't accidentally remove themselves.
+export async function changeRole(_prev: ProfileFormState, formData: FormData): Promise<ProfileFormState> {
+  const { data: session } = await auth.getSession();
+  if (!session?.user) return { error: { code: 'not_signed_in' } };
+  if (!canChangeRoles(await getRole(session.user.id))) return { error: { code: 'forbidden' } };
+
+  const userId = formData.get('userId');
+  const rawRole = formData.get('role');
+  const role = rawRole === '' ? null : rawRole; // the form sends '' for walker
+  if (!isUserId(userId) || !isRole(role)) return { error: { code: 'invalid_role' } };
+  if (userId === session.user.id) return { error: { code: 'cannot_change_own_role' } };
+
+  if (!(await setRole(userId, role))) return { error: { code: 'walker_not_found' } };
+  refresh();
+  return { ok: true };
 }

@@ -6,12 +6,15 @@ import { auth } from '@/lib/auth/server';
 import { localeFromFormData } from '@/lib/i18n';
 import { cleanName, NAME_MAX_LENGTH } from '@/lib/names';
 import { cleanPhone } from '@/lib/phone';
+import { getRole } from '@/lib/profiles';
+import { canManageWalkers } from '@/lib/roles';
 import { createWalker } from '@/lib/walkers';
 
 // Adds a walker who hasn't signed up yet, then opens their profile
 export async function addWalker(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const { data: session } = await auth.getSession();
   if (!session?.user) return { error: { code: 'not_signed_in' } };
+  if (!canManageWalkers(await getRole(session.user.id))) return { error: { code: 'forbidden' } };
 
   const rawName = formData.get('name');
   const rawPhone = formData.get('phone');

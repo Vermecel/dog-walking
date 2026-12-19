@@ -1,12 +1,15 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
 import { mutedText, smallButton } from '@/app/ui/styles';
 import { requireUser } from '@/lib/auth/require-user';
 import type { Locale } from '@/lib/i18n';
+import { getRole } from '@/lib/profiles';
+import { canManageWalkers } from '@/lib/roles';
 import { getDictionary, localeFromParams } from '../../dictionaries';
 import { AddWalkerForm } from './add-walker-form';
 
-// /[lang]/walkers/new: add someone who hasn't signed up yet
+// /[lang]/walkers/new: add someone who hasn't signed up yet (needs a role)
 export default async function NewWalkerPage({ params }: PageProps<'/[lang]/walkers/new'>) {
   const locale = await localeFromParams(params);
   const dictionary = await getDictionary(locale);
@@ -18,15 +21,18 @@ export default async function NewWalkerPage({ params }: PageProps<'/[lang]/walke
       </Link>
       {/* The session is only known per request */}
       <Suspense fallback={<p className={`${mutedText} pt-20 text-center`}>…</p>}>
-        <SignedIn locale={locale}>
+        <CanManageWalkers locale={locale}>
           <AddWalkerForm locale={locale} text={dictionary.walkers} errors={dictionary.errors} />
-        </SignedIn>
+        </CanManageWalkers>
       </Suspense>
     </div>
   );
 }
 
-async function SignedIn({ locale, children }: { locale: Locale; children: ReactNode }) {
-  await requireUser(locale);
+// Shows the form only to someone allowed to add walkers; others go back to
+// the schedule (the action checks this too)
+async function CanManageWalkers({ locale, children }: { locale: Locale; children: ReactNode }) {
+  const me = await requireUser(locale);
+  if (!canManageWalkers(await getRole(me.id))) redirect(`/${locale}/schedule`);
   return children;
 }

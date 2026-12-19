@@ -55,13 +55,7 @@ export async function setAssignment(
   note: string | null,
 ): Promise<void> {
   if (userId) {
-    // Every account has a user_profiles row (the foreign key needs one); make
-    // sure, in case an account was made outside the sign-up page
-    await sql`
-      INSERT INTO user_profiles (user_id)
-      SELECT id FROM neon_auth."user" WHERE id = ${userId}::uuid
-      ON CONFLICT (user_id) DO NOTHING
-    `;
+    await ensureProfile(userId);
     await sql`
       INSERT INTO walk_assignments (walk_date, walk_time_id, user_id, note)
       VALUES (${toISODate(date)}, ${walkTimeId}, ${userId}::uuid, ${note})
@@ -76,3 +70,27 @@ export async function setAssignment(
   }
 }
 
+
+// Assigns a slot only if nobody has it yet; false if someone does. The check
+// is part of the insert, so two people taking the same walk at once can't
+// both get it.
+export async function takeFreeSlot(date: Date, walkTimeId: number, userId: string, note: string | null): Promise<boolean> {
+  await ensureProfile(userId);
+  const rows = await sql`
+    INSERT INTO walk_assignments (walk_date, walk_time_id, user_id, note)
+    VALUES (${toISODate(date)}, ${walkTimeId}, ${userId}::uuid, ${note})
+    ON CONFLICT (walk_date, walk_time_id) DO NOTHING
+    RETURNING 1
+  `;
+  return rows.length > 0;
+}
+
+// Every account has a user_profiles row (the walk_assignments foreign key
+// needs one); make sure, in case an account was made outside the sign-up page
+async function ensureProfile(userId: string): Promise<void> {
+  await sql`
+    INSERT INTO user_profiles (user_id)
+    SELECT id FROM neon_auth."user" WHERE id = ${userId}::uuid
+    ON CONFLICT (user_id) DO NOTHING
+  `;
+}

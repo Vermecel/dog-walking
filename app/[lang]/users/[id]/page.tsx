@@ -6,14 +6,16 @@ import { userFillStyles, userSwatchStyles } from '@/app/ui/user-color-styles';
 import { requireUser } from '@/lib/auth/require-user';
 import { parseDate, toISODate, today } from '@/lib/calendar';
 import { hasLocale, type Locale } from '@/lib/i18n';
-import { getColorOwners, getPhone, getProfile, getUpcomingWalks } from '@/lib/profiles';
+import { getColorOwners, getPhone, getProfile, getRole, getUpcomingWalks } from '@/lib/profiles';
+import { canChangeRoles, canManageWalkers, canRemoveWalkers, roleKey } from '@/lib/roles';
 import { getDictionary } from '../../dictionaries';
-import { PasswordForm, ProfileForm, RemoveWalkerForm } from './profile-forms';
+import { PasswordForm, ProfileForm, RemoveWalkerForm, RoleForm } from './profile-forms';
 
 // /[lang]/users/[id]: anyone signed in can view a profile; on your own you
 // also see your email address and can edit your details and password. A
-// walker who hasn't signed up yet can't manage themselves, so everyone signed
-// in can see their phone number, edit them and remove them.
+// walker who hasn't signed up yet can't manage themselves: anyone with a role
+// can see their phone number and edit them, and admins can remove them. Admins
+// can also change other people's roles (lib/roles.ts).
 export default function UserPage({ params }: PageProps<'/[lang]/users/[id]'>) {
   return (
     <div className={page}>
@@ -30,11 +32,11 @@ export default function UserPage({ params }: PageProps<'/[lang]/users/[id]'>) {
 
 async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
   const me = await requireUser(locale);
-  const [dictionary, profile] = await Promise.all([getDictionary(locale), getProfile(userId)]);
+  const [dictionary, profile, myRole] = await Promise.all([getDictionary(locale), getProfile(userId), getRole(me.id)]);
   if (!profile) notFound();
 
   const isMe = profile.id === me.id;
-  const canEdit = isMe || profile.pending;
+  const canEdit = isMe || (profile.pending && canManageWalkers(myRole));
   const now = today();
   // Colours and the phone number are only fetched when you may edit them, so
   // another account's number never leaves the database
@@ -45,7 +47,7 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
   ]);
 
   const text = dictionary.profile;
-  const phoneNote = isMe ? text.onlyYou : text.visibleToAll;
+  const phoneNote = isMe ? text.onlyYou : text.visibleToTeam;
   const intlLocale = locale === 'nl' ? 'nl-NL' : 'en-GB';
   const longDate = new Intl.DateTimeFormat(intlLocale, { day: 'numeric', month: 'long', year: 'numeric' });
   const walkDate = new Intl.DateTimeFormat(intlLocale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -107,6 +109,9 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
             </>
           )}
 
+          <dt className={mutedText}>{text.role}</dt>
+          <dd>{dictionary.roles[roleKey(profile.role)]}</dd>
+
           <dt className={mutedText}>{text.color}</dt>
           <dd className="flex items-center gap-2">
             <span aria-hidden className={`size-3 rounded-full ${userSwatchStyles[profile.color]}`} />
@@ -139,6 +144,18 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
         )}
       </section>
 
+      {/* Admins: someone else's role (never their own) */}
+      {!isMe && canChangeRoles(myRole) && (
+        <RoleForm
+          locale={locale}
+          userId={profile.id}
+          role={profile.role}
+          text={text}
+          roleNames={dictionary.roles}
+          errors={dictionary.errors}
+        />
+      )}
+
       {canEdit && colorOwners && (
         <>
           <ProfileForm
@@ -154,7 +171,7 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
             errors={dictionary.errors}
           />
           {isMe && <PasswordForm locale={locale} text={text} errors={dictionary.errors} />}
-          {profile.pending && (
+          {profile.pending && canRemoveWalkers(myRole) && (
             <RemoveWalkerForm locale={locale} walkerId={profile.id} name={profile.name} text={text} errors={dictionary.errors} />
           )}
         </>

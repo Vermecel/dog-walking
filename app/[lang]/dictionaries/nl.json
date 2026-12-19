@@ -58,6 +58,7 @@
     "saving": "Opslaan…",
     "cancel": "Annuleren",
     "saveFailed": "Opslaan is mislukt. Probeer het opnieuw.",
+    "slotTaken": "Iemand anders heeft deze wandeling net genomen.",
     "myProfile": "Mijn profiel",
     "walkers": "Uitlaters:",
     "addWalker": "Uitlater toevoegen",
@@ -74,10 +75,17 @@
     "name": "Naam",
     "email": "E-mailadres",
     "onlyYou": "alleen zichtbaar voor jou",
-    "visibleToAll": "zichtbaar voor iedereen die is ingelogd",
+    "visibleToTeam": "zichtbaar voor hondeneigenaren en beheerders",
     "phone": "Telefoonnummer",
     "phonePlaceholder": "06 12345678",
     "phoneMissing": "Ontbreekt: vul het hieronder in",
+    "role": "Rol",
+    "roleTitle": "Rol",
+    "roleDescriptions": {
+      "walker": "Kan open wandelingen zelf oppakken.",
+      "owner": "Kan ook lopers toevoegen en bewerken, en elke wandeling aan iedereen toewijzen.",
+      "admin": "Kan ook lopers verwijderen en de rol van anderen wijzigen."
+    },
     "color": "Kleur",
     "upcomingWalks": "Komende wandelingen",
     "noUpcomingWalks": "Geen wandelingen gepland.",
@@ -133,6 +141,11 @@
     "pink": "Roze",
     "light-pink": "Lichtroze"
   },
+  "roles": {
+    "walker": "Loper",
+    "owner": "Hondeneigenaar",
+    "admin": "Beheerder"
+  },
   "errors": {
     "email_required": "Vul een e-mailadres in.",
     "invalid_codeword": "Het codewoord is onjuist.",
@@ -163,6 +176,10 @@
     "no_walker_match": "Er is nog geen uitlater met dit telefoonnummer. Vraag een coördinator om je toe te voegen en meld je daarna aan met hetzelfde nummer.",
     "walker_not_found": "Deze uitlater bestaat niet meer, of heeft zich inmiddels aangemeld.",
     "walker_create_failed": "De uitlater kon niet worden toegevoegd. Probeer het opnieuw.",
-    "walker_remove_failed": "De uitlater kon niet worden verwijderd. Probeer het opnieuw."
+    "walker_remove_failed": "De uitlater kon niet worden verwijderd. Probeer het opnieuw.",
+    "forbidden": "Je hebt geen toestemming om dit te doen.",
+    "invalid_role": "Kies een van de rollen.",
+    "cannot_change_own_role": "Je kunt je eigen rol niet wijzigen.",
+    "role_change_failed": "De rol kon niet worden gewijzigd. Probeer het opnieuw."
   }
 }

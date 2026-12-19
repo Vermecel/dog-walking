@@ -15,7 +15,8 @@ import {
 import type { Locale } from '@/lib/i18n';
 import { getAssignments } from '@/lib/walk-assignments';
 import { getScheduleUsers } from '@/lib/users';
-import { getPhone } from '@/lib/profiles';
+import { getPhone, getRole } from '@/lib/profiles';
+import { canManageWalkers, canReassignWalks } from '@/lib/roles';
 import { getWalkTimes } from '@/lib/walk-times';
 import { signOut } from '../auth/sign-out/actions';
 import { getDictionary, localeFromParams, type Dictionary } from '../dictionaries';
@@ -63,16 +64,17 @@ async function Schedule({ locale, text, searchParams }: ScheduleProps) {
 
   // The days on screen: one week, or the full weeks covering the month
   const days = view === 'week' ? weekDays(date) : monthWeeks(date).flat();
-  const [walkTimes, assignments, users, phone] = await Promise.all([
+  const [walkTimes, assignments, users, phone, role] = await Promise.all([
     getWalkTimes(),
     getAssignments(days[0], days[days.length - 1]),
     getScheduleUsers(),
     getPhone(me.id),
+    getRole(me.id),
   ]);
   const slotText = { noWalks: text.noWalks, unassigned: text.unassigned };
   // Only the text the dialog needs is sent to the browser
-  const { pickTitle, walker, search, noMatches, unassigned, note, notePlaceholder, noteNeedsWalker, save, saving, cancel, saveFailed } = text;
-  const pickerText = { pickTitle, walker, search, noMatches, unassigned, note, notePlaceholder, noteNeedsWalker, save, saving, cancel, saveFailed };
+  const { pickTitle, walker, search, noMatches, unassigned, note, notePlaceholder, noteNeedsWalker, save, saving, cancel, saveFailed, slotTaken } = text;
+  const pickerText = { pickTitle, walker, search, noMatches, unassigned, note, notePlaceholder, noteNeedsWalker, save, saving, cancel, saveFailed, slotTaken };
 
   const intlLocale = locale === 'nl' ? 'nl-NL' : 'en-GB';
   const monthYear = new Intl.DateTimeFormat(intlLocale, {
@@ -152,7 +154,7 @@ async function Schedule({ locale, text, searchParams }: ScheduleProps) {
         </div>
       </nav>
 
-      <AssignPicker users={users} text={pickerText}>
+      <AssignPicker users={users} meId={me.id} canReassign={canReassignWalks(role)} text={pickerText}>
         {view === 'week' ? (
           <WeekView date={date} today={now} locale={intlLocale} walkTimes={walkTimes} assignments={assignments} text={slotText} />
         ) : (
@@ -182,9 +184,11 @@ async function Schedule({ locale, text, searchParams }: ScheduleProps) {
             {user.pending && <span className="sr-only"> ({text.notSignedUp})</span>}
           </Link>
         ))}
-        <Link href={`/${locale}/walkers/new`} className={`${walkerChip} font-semibold outline-gray-300 dark:outline-white/10`}>
-          + {text.addWalker}
-        </Link>
+        {canManageWalkers(role) && (
+          <Link href={`/${locale}/walkers/new`} className={`${walkerChip} font-semibold outline-gray-300 dark:outline-white/10`}>
+            + {text.addWalker}
+          </Link>
+        )}
       </section>
     </div>
   );
