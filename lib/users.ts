@@ -10,12 +10,13 @@ export type ScheduleUser = {
   pending: boolean;
 };
 
-// Everyone who can be assigned a walk (banned accounts excluded), by name
+// Everyone who can be assigned a walk (banned accounts excluded), by name,
+// with dog owners last (they walk less often than the walkers)
 export async function getScheduleUsers(): Promise<ScheduleUser[]> {
   const rows = (await sql`
     SELECT id::text AS id, name, color, pending
     FROM walkers
-    ORDER BY lower(name), id
+    ORDER BY role IS NOT DISTINCT FROM 'owner', lower(name), id
   `) as { id: string; name: string; color: string | null; pending: boolean }[];
 
   return rows.map((row) => ({ ...row, color: userColorOrFallback(row.color, row.id) }));
