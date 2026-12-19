@@ -20,6 +20,7 @@ export type UpcomingWalk = {
   date: string; // "2026-12-18"
   time: string; // "08:00"
   note: string | null;
+  weekly: boolean; // from their weekly walks
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -50,12 +51,13 @@ export async function getProfile(userId: string): Promise<Profile | null> {
 
 // The user's next walks, from `fromDate` (YYYY-MM-DD) on, soonest first
 export async function getUpcomingWalks(userId: string, fromDate: string, limit = 10): Promise<UpcomingWalk[]> {
+  // Assigned walks plus weekly ones, looking a year ahead
   const rows = await sql`
-    SELECT to_char(a.walk_date, 'YYYY-MM-DD') AS date, to_char(t.walk_time, 'HH24:MI') AS time, a.note
-    FROM walk_assignments AS a
-    JOIN walk_times AS t ON t.id = a.walk_time_id
-    WHERE a.user_id = ${userId} AND a.walk_date >= ${fromDate}::date
-    ORDER BY a.walk_date, t.walk_time
+    SELECT to_char(s.walk_date, 'YYYY-MM-DD') AS date, to_char(t.walk_time, 'HH24:MI') AS time, s.note, s.weekly
+    FROM effective_schedule(${fromDate}::date, ${fromDate}::date + 365) AS s
+    JOIN walk_times AS t ON t.id = s.walk_time_id
+    WHERE s.user_id = ${userId}
+    ORDER BY s.walk_date, t.walk_time
     LIMIT ${limit}
   `;
   return rows as UpcomingWalk[];

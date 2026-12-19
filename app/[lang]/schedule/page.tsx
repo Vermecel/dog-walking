@@ -13,7 +13,7 @@ import {
   weekDays,
 } from '@/lib/calendar';
 import type { Locale } from '@/lib/i18n';
-import { getAssignments } from '@/lib/walk-assignments';
+import { getAssignments, getUnavailable } from '@/lib/walk-assignments';
 import { getScheduleUsers } from '@/lib/users';
 import { getPhone, getRole } from '@/lib/profiles';
 import { canManageWalkers, canReassignWalks } from '@/lib/roles';
@@ -64,17 +64,18 @@ async function Schedule({ locale, text, searchParams }: ScheduleProps) {
 
   // The days on screen: one week, or the full weeks covering the month
   const days = view === 'week' ? weekDays(date) : monthWeeks(date).flat();
-  const [walkTimes, assignments, users, phone, role] = await Promise.all([
+  const [walkTimes, assignments, unavailable, users, phone, role] = await Promise.all([
     getWalkTimes(),
     getAssignments(days[0], days[days.length - 1]),
+    getUnavailable(days[0], days[days.length - 1]),
     getScheduleUsers(),
     getPhone(me.id),
     getRole(me.id),
   ]);
-  const slotText = { noWalks: text.noWalks, unassigned: text.unassigned };
+  const slotText = { noWalks: text.noWalks, unassigned: text.unassigned, everyWeek: text.everyWeek };
   // Only the text the dialog needs is sent to the browser
-  const { pickTitle, walker, search, noMatches, unassigned, note, notePlaceholder, noteNeedsWalker, save, saving, cancel, saveFailed, slotTaken } = text;
-  const pickerText = { pickTitle, walker, search, noMatches, unassigned, note, notePlaceholder, noteNeedsWalker, save, saving, cancel, saveFailed, slotTaken };
+  const { pickTitle, walker, search, noMatches, unassigned, note, notePlaceholder, noteNeedsWalker, save, saving, cancel, saveFailed, slotTaken, cantWalk, walkerUnavailable } = text;
+  const pickerText = { pickTitle, walker, search, noMatches, unassigned, note, notePlaceholder, noteNeedsWalker, save, saving, cancel, saveFailed, slotTaken, cantWalk, walkerUnavailable };
 
   const intlLocale = locale === 'nl' ? 'nl-NL' : 'en-GB';
   const monthYear = new Intl.DateTimeFormat(intlLocale, {
@@ -156,9 +157,9 @@ async function Schedule({ locale, text, searchParams }: ScheduleProps) {
 
       <AssignPicker users={users} meId={me.id} canReassign={canReassignWalks(role)} text={pickerText}>
         {view === 'week' ? (
-          <WeekView date={date} today={now} locale={intlLocale} walkTimes={walkTimes} assignments={assignments} text={slotText} />
+          <WeekView date={date} today={now} locale={intlLocale} walkTimes={walkTimes} assignments={assignments} unavailable={unavailable} text={slotText} />
         ) : (
-          <MonthView date={date} today={now} locale={intlLocale} walkTimes={walkTimes} assignments={assignments} text={slotText} />
+          <MonthView date={date} today={now} locale={intlLocale} walkTimes={walkTimes} assignments={assignments} unavailable={unavailable} text={slotText} />
         )}
       </AssignPicker>
 

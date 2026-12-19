@@ -15,6 +15,7 @@ export type Slot = {
   time: string; // "07:30"
   assigneeId: string | null;
   note: string | null;
+  unavailableIds: string[]; // people who can't walk this slot
 };
 
 export type PickerText = Pick<
@@ -32,10 +33,12 @@ export type PickerText = Pick<
   | 'cancel'
   | 'saveFailed'
   | 'slotTaken'
+  | 'cantWalk'
+  | 'walkerUnavailable'
 >;
 
-type PickerContext = { open: (slot: Slot) => void; canReassign: boolean };
-const OpenPicker = createContext<PickerContext>({ open: () => {}, canReassign: false });
+type PickerContext = { open: (slot: Slot) => void; canReassign: boolean; meId: string };
+const OpenPicker = createContext<PickerContext>({ open: () => {}, canReassign: false, meId: '' });
 
 type AssignPickerProps = {
   users: ScheduleUser[];
@@ -64,7 +67,7 @@ export function AssignPicker({ users, meId, canReassign, text, children }: Assig
   }, [slot]);
 
   return (
-    <OpenPicker value={{ open, canReassign }}>
+    <OpenPicker value={{ open, canReassign, meId }}>
       {children}
 
       <dialog
@@ -122,7 +125,14 @@ function AssignForm({ slot, initialUserId, users, text, onSavingChange, onDone }
       onSavingChange(false);
       // On success the schedule re-renders with the change (see the action)
       if (result.ok) onDone();
-      else setFailed(result.reason === 'taken' ? text.slotTaken : text.saveFailed);
+      else
+        setFailed(
+          result.reason === 'taken'
+            ? text.slotTaken
+            : result.reason === 'unavailable'
+              ? text.walkerUnavailable
+              : text.saveFailed,
+        );
     });
   }
 
@@ -144,9 +154,10 @@ function AssignForm({ slot, initialUserId, users, text, onSavingChange, onDone }
       <UserCombobox
         users={users}
         value={userId}
+        unavailableIds={slot.unavailableIds}
         onChange={setUserId}
         disabled={isPending}
-        text={{ label: text.walker, search: text.search, noMatches: text.noMatches, unassigned: text.unassigned }}
+        text={{ label: text.walker, search: text.search, noMatches: text.noMatches, unassigned: text.unassigned, cantWalk: text.cantWalk }}
       />
 
       <div className="flex flex-col gap-1.5">
@@ -195,10 +206,12 @@ function AssignForm({ slot, initialUserId, users, text, onSavingChange, onDone }
 }
 
 // A walk block that opens the dialog for its slot when clicked. Someone who
-// can't reassign walks only gets a button on unassigned walks.
+// can't reassign walks only gets a button on unassigned walks they can do.
 export function WalkSlot({ slot, className, children }: { slot: Slot; className: string; children: ReactNode }) {
-  const { open, canReassign } = useContext(OpenPicker);
-  if (!canReassign && slot.assigneeId) return <div className={className}>{children}</div>;
+  const { open, canReassign, meId } = useContext(OpenPicker);
+  if (!canReassign && (slot.assigneeId || slot.unavailableIds.includes(meId))) {
+    return <div className={className}>{children}</div>;
+  }
   return (
     <button
       type="button"

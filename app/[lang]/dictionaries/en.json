@@ -59,6 +59,9 @@
     "cancel": "Cancel",
     "saveFailed": "Couldn't save the change. Try again.",
     "slotTaken": "Someone else just took this walk.",
+    "everyWeek": "every week",
+    "cantWalk": "can't walk then",
+    "walkerUnavailable": "They can't walk then. Pick someone else.",
     "myProfile": "My profile",
     "walkers": "Walkers:",
     "addWalker": "Add walker",
@@ -108,6 +111,28 @@
     "removeConfirm": "Yes, remove",
     "removing": "Removing…",
     "cancel": "Cancel"
+  },
+  "availability": {
+    "weeklyTitle": "Walks every week",
+    "weeklyIntro": "Shown on the schedule every week, unless a walk is assigned to someone else for that date.",
+    "noWeekly": "No weekly walks.",
+    "unavailableWeeklyTitle": "Can't walk every week",
+    "unavailableWeeklyIntro": "Times that never suit, with dates when they do after all.",
+    "unavailableDatesTitle": "Can't walk on",
+    "unavailableDatesIntro": "One-off dates and times.",
+    "none": "None.",
+    "except": "Except on",
+    "exceptionDate": "Date of the exception",
+    "addException": "Add",
+    "weekday": "Day",
+    "date": "Date",
+    "times": "Times",
+    "add": "Add",
+    "remove": "Remove",
+    "removeItem": "Remove {item}",
+    "saved": "Saved.",
+    "releasedOne": "Saved, and taken off 1 planned walk.",
+    "releasedMany": "Saved, and taken off {count} planned walks."
   },
   "walkers": {
     "title": "Add walker",
@@ -180,6 +205,12 @@
     "forbidden": "You don't have permission to do this.",
     "invalid_role": "Pick one of the roles.",
     "cannot_change_own_role": "You can't change your own role.",
-    "role_change_failed": "Couldn't change the role. Try again."
+    "role_change_failed": "Couldn't change the role. Try again.",
+    "invalid_availability": "Choose a day and at least one time.",
+    "date_in_past": "Choose today or a later date.",
+    "exception_wrong_day": "Choose a date on the same day of the week.",
+    "weekly_walk_taken": "{name} already walks at {time} on that day every week.",
+    "unavailable_weekly": "They can't walk at that time every week. Remove that first.",
+    "availability_failed": "Couldn't save. Try again."
   }
 }

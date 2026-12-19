@@ -2,11 +2,13 @@
 // access): the server enforces these rules in its actions, and the pages use
 // the same functions to hide what someone can't do anyway.
 //
-// - null (the default), shown as "walker": can take an open walk themselves.
+// - null (the default), shown as "walker": can take an open walk themselves,
+//   and say when they can't walk (and take that back).
 // - 'owner', a dog owner: can also add and edit walkers who haven't signed
-//   up, and assign any walk to anyone.
-// - 'admin': can do all of that, and also remove walkers and change other
-//   people's roles.
+//   up, assign any walk to anyone, set weekly walks, and say when someone
+//   else can't walk.
+// - 'admin': can do all of that, and also remove walkers, change other
+//   people's roles, and remove someone else's unavailability.
 //
 // Stored in user_profiles.role (see db/user_profiles.sql).
 
@@ -26,6 +28,16 @@ export const canRemoveWalkers = (role: Role) => role === 'admin';
 // Assign any walk to anyone, change or remove assignments. Without a role you
 // can only take an unassigned walk yourself.
 export const canReassignWalks = (role: Role) => role !== null;
+
+// Set and remove anyone's weekly walks ("Helga walks every Tuesday at 09:00")
+export const canSetWeeklyWalks = (role: Role) => role !== null;
+
+// Say when someone can't walk (weekly or on a date). Always allowed for yourself.
+export const canAddUnavailability = (role: Role, isSelf: boolean) => isSelf || role !== null;
+
+// Remove someone's unavailability, or add an exception to it (which also makes
+// them available). Always allowed for yourself.
+export const canRemoveUnavailability = (role: Role, isSelf: boolean) => isSelf || role === 'admin';
 
 // Change someone else's role (never your own, so the last admin can't lock
 // everyone out by accident)

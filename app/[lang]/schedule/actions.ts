@@ -17,13 +17,14 @@ export type AssignWalkInput = {
 
 export type AssignWalkResult =
   | { ok: true }
-  | { ok: false; reason: 'signed_out' | 'invalid' | 'forbidden' | 'taken' | 'failed' };
+  | { ok: false; reason: 'signed_out' | 'invalid' | 'forbidden' | 'taken' | 'unavailable' | 'failed' };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Assigns a walk slot to someone with an optional note, or unassigns it.
 // Anyone with a role may do this; without one (a walker), you may only take
-// an unassigned walk yourself (see lib/roles.ts). Server actions can be called directly, with any
+// an unassigned walk yourself (see lib/roles.ts). Nobody can be given a walk
+// they've said they can't do (lib/availability.ts). Server actions can be called directly, with any
 // input, so every value is checked here, whatever the form already checked.
 export async function assignWalk(input: AssignWalkInput): Promise<AssignWalkResult> {
   const { data: session } = await auth.getSession();
@@ -43,10 +44,13 @@ export async function assignWalk(input: AssignWalkInput): Promise<AssignWalkResu
   const role = await getRole(session.user.id);
   try {
     if (canReassignWalks(role)) {
-      await setAssignment(date, input.walkTimeId, input.userId, note);
+      if ((await setAssignment(date, input.walkTimeId, input.userId, note)) === 'unavailable') {
+        return { ok: false, reason: 'unavailable' };
+      }
     } else {
       if (input.userId !== session.user.id) return { ok: false, reason: 'forbidden' };
-      if (!(await takeFreeSlot(date, input.walkTimeId, input.userId, note))) return { ok: false, reason: 'taken' };
+      const result = await takeFreeSlot(date, input.walkTimeId, input.userId, note);
+      if (result !== 'ok') return { ok: false, reason: result };
     }
   } catch (error) {
     // e.g. the walk time or user was deleted meanwhile

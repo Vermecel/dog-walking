@@ -59,6 +59,9 @@
     "cancel": "Annuleren",
     "saveFailed": "Opslaan is mislukt. Probeer het opnieuw.",
     "slotTaken": "Iemand anders heeft deze wandeling net genomen.",
+    "everyWeek": "elke week",
+    "cantWalk": "kan dan niet",
+    "walkerUnavailable": "Deze persoon kan dan niet. Kies iemand anders.",
     "myProfile": "Mijn profiel",
     "walkers": "Uitlaters:",
     "addWalker": "Uitlater toevoegen",
@@ -108,6 +111,28 @@
     "removeConfirm": "Ja, verwijderen",
     "removing": "Verwijderen…",
     "cancel": "Annuleren"
+  },
+  "availability": {
+    "weeklyTitle": "Loopt elke week",
+    "weeklyIntro": "Staat elke week op het rooster, tenzij een wandeling op die datum aan iemand anders is toegewezen.",
+    "noWeekly": "Geen vaste wandelingen.",
+    "unavailableWeeklyTitle": "Kan elke week niet",
+    "unavailableWeeklyIntro": "Tijden die nooit uitkomen, met data waarop het toch kan.",
+    "unavailableDatesTitle": "Kan niet op",
+    "unavailableDatesIntro": "Losse data en tijden.",
+    "none": "Geen.",
+    "except": "Behalve op",
+    "exceptionDate": "Datum van de uitzondering",
+    "addException": "Toevoegen",
+    "weekday": "Dag",
+    "date": "Datum",
+    "times": "Tijden",
+    "add": "Toevoegen",
+    "remove": "Verwijderen",
+    "removeItem": "{item} verwijderen",
+    "saved": "Opgeslagen.",
+    "releasedOne": "Opgeslagen, en van 1 geplande wandeling gehaald.",
+    "releasedMany": "Opgeslagen, en van {count} geplande wandelingen gehaald."
   },
   "walkers": {
     "title": "Uitlater toevoegen",
@@ -180,6 +205,12 @@
     "forbidden": "Je hebt geen toestemming om dit te doen.",
     "invalid_role": "Kies een van de rollen.",
     "cannot_change_own_role": "Je kunt je eigen rol niet wijzigen.",
-    "role_change_failed": "De rol kon niet worden gewijzigd. Probeer het opnieuw."
+    "role_change_failed": "De rol kon niet worden gewijzigd. Probeer het opnieuw.",
+    "invalid_availability": "Kies een dag en ten minste één tijd.",
+    "date_in_past": "Kies vandaag of een latere datum.",
+    "exception_wrong_day": "Kies een datum op dezelfde dag van de week.",
+    "weekly_walk_taken": "{name} loopt al elke week om {time} op die dag.",
+    "unavailable_weekly": "Deze persoon kan elke week niet op die tijd. Verwijder dat eerst.",
+    "availability_failed": "Opslaan is niet gelukt. Probeer het opnieuw."
   }
 }

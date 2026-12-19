@@ -2,14 +2,16 @@
 -- Run user_profiles.sql first. Safe to run more than once.
 
 -- One row per assigned slot: a date plus one of the walk_times. A slot without
--- a row is unassigned. Deleting a user or a walk time removes its assignments.
+-- a row falls back to its weekly walker, if any (availability.sql); a row
+-- without a user_id means nobody walks it that day. Deleting a user or a walk
+-- time removes its assignments.
 CREATE TABLE IF NOT EXISTS walk_assignments (
   walk_date    date    NOT NULL,
   note         text, -- optional, shown under the time
   walk_time_id integer NOT NULL REFERENCES walk_times (id) ON DELETE CASCADE,
   -- An account or a walker who hasn't signed up (user_profiles.sql). ON UPDATE
   -- CASCADE moves a walker's walks to their account when they sign up.
-  user_id      uuid    NOT NULL REFERENCES user_profiles (user_id) ON UPDATE CASCADE ON DELETE CASCADE,
+  user_id      uuid    REFERENCES user_profiles (user_id) ON UPDATE CASCADE ON DELETE CASCADE,
   PRIMARY KEY (walk_date, walk_time_id)  -- at most one person per slot
 );
 

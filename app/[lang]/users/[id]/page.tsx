@@ -6,16 +6,29 @@ import { userFillStyles, userSwatchStyles } from '@/app/ui/user-color-styles';
 import { requireUser } from '@/lib/auth/require-user';
 import { parseDate, toISODate, today } from '@/lib/calendar';
 import { hasLocale, type Locale } from '@/lib/i18n';
+import { getAvailability } from '@/lib/availability';
 import { getColorOwners, getPhone, getProfile, getRole, getUpcomingWalks } from '@/lib/profiles';
-import { canChangeRoles, canManageWalkers, canRemoveWalkers, roleKey } from '@/lib/roles';
+import {
+  canAddUnavailability,
+  canChangeRoles,
+  canManageWalkers,
+  canRemoveUnavailability,
+  canRemoveWalkers,
+  canSetWeeklyWalks,
+  roleKey,
+} from '@/lib/roles';
+import { getWalkTimes } from '@/lib/walk-times';
 import { getDictionary } from '../../dictionaries';
+import { Availability } from './availability';
 import { PasswordForm, ProfileForm, RemoveWalkerForm, RoleForm } from './profile-forms';
 
 // /[lang]/users/[id]: anyone signed in can view a profile; on your own you
 // also see your email address and can edit your details and password. A
 // walker who hasn't signed up yet can't manage themselves: anyone with a role
 // can see their phone number and edit them, and admins can remove them. Admins
-// can also change other people's roles (lib/roles.ts).
+// can also change other people's roles (lib/roles.ts). Everyone can see when
+// someone walks every week and when they can't walk; who may change that is
+// in lib/roles.ts too.
 export default function UserPage({ params }: PageProps<'/[lang]/users/[id]'>) {
   return (
     <div className={page}>
@@ -40,10 +53,12 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
   const now = today();
   // Colours and the phone number are only fetched when you may edit them, so
   // another account's number never leaves the database
-  const [walks, colorOwners, phone] = await Promise.all([
+  const [walks, colorOwners, phone, availability, walkTimes] = await Promise.all([
     getUpcomingWalks(profile.id, toISODate(now)),
     canEdit ? getColorOwners() : null,
     canEdit ? getPhone(profile.id) : null,
+    getAvailability(profile.id, toISODate(now)),
+    getWalkTimes(),
   ]);
 
   const text = dictionary.profile;
@@ -51,6 +66,12 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
   const intlLocale = locale === 'nl' ? 'nl-NL' : 'en-GB';
   const longDate = new Intl.DateTimeFormat(intlLocale, { day: 'numeric', month: 'long', year: 'numeric' });
   const walkDate = new Intl.DateTimeFormat(intlLocale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const shortDate = new Intl.DateTimeFormat(intlLocale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+  // Monday to Sunday (1 January 2024 was a Monday), and labels for the lists
+  const weekdayFormat = new Intl.DateTimeFormat(intlLocale, { weekday: 'long', timeZone: 'UTC' });
+  const weekdayNames = Array.from({ length: 7 }, (_, i) => weekdayFormat.format(new Date(Date.UTC(2024, 0, 1 + i))));
+  const weeklyLabel = (slot: { weekday: number; time: string }) => `${weekdayNames[slot.weekday - 1]} · ${slot.time}`;
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
@@ -136,6 +157,7 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
                 <Link href={`/${locale}/schedule?view=week&date=${walk.date}`} className="hover:underline">
                   <span className="font-semibold tabular-nums">{walk.time}</span>{' '}
                   <span>{walkDate.format(parseDate(walk.date)!)}</span>
+                  {walk.weekly && <span className="opacity-80"> · ↻ {dictionary.schedule.everyWeek}</span>}
                 </Link>
                 {walk.note && <p className="mt-1 whitespace-pre-line break-words opacity-80">{walk.note}</p>}
               </li>
@@ -143,6 +165,30 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
           </ul>
         )}
       </section>
+
+      <Availability
+        userId={profile.id}
+        today={toISODate(now)}
+        walkTimes={walkTimes}
+        weekdayNames={weekdayNames}
+        weeklyWalks={availability.weeklyWalks.map((slot) => ({ ...slot, label: weeklyLabel(slot) }))}
+        weeklyUnavailable={availability.weeklyUnavailable.map((rule) => ({
+          ...rule,
+          label: weeklyLabel(rule),
+          exceptions: rule.exceptions.map((date) => ({ date, label: shortDate.format(parseDate(date)!) })),
+        }))}
+        unavailableDates={availability.unavailableDates.map((item) => ({
+          ...item,
+          label: `${walkDate.format(parseDate(item.date)!)} · ${item.time}`,
+        }))}
+        can={{
+          weekly: canSetWeeklyWalks(myRole),
+          add: canAddUnavailability(myRole, isMe),
+          remove: canRemoveUnavailability(myRole, isMe),
+        }}
+        text={dictionary.availability}
+        errors={dictionary.errors}
+      />
 
       {/* Admins: someone else's role (never their own) */}
       {!isMe && canChangeRoles(myRole) && (

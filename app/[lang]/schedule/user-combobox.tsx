@@ -4,33 +4,40 @@ import { useId, useState, type KeyboardEvent } from 'react';
 import { unassignedSwatchStyle, userSwatchStyles } from '@/app/ui/user-color-styles';
 import type { ScheduleUser } from '@/lib/users';
 
-type ComboboxText = { label: string; search: string; noMatches: string; unassigned: string };
+type ComboboxText = { label: string; search: string; noMatches: string; unassigned: string; cantWalk: string };
 
 type UserComboboxProps = {
   users: ScheduleUser[];
   value: string | null; // selected user id; null = unassigned
+  unavailableIds?: string[]; // shown, but can't be picked
   onChange: (userId: string | null) => void;
   text: ComboboxText;
   disabled?: boolean;
 };
 
-type Option = { id: string | null; name: string; swatch: string };
+type Option = { id: string | null; name: string; swatch: string; unavailable: boolean };
 
 // Lowercase, without accents, so "elo" finds "Éloïse"
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
 // A text box that filters the list of users as you type (WAI-ARIA combobox
-// pattern). "Unassigned" is always an option. Keyboard: ↓/↑ move, Enter picks,
+// pattern). "Unassigned" is always an option. People who can't walk then are
+// listed, greyed out, but can't be picked. Keyboard: ↓/↑ move, Enter picks,
 // Escape closes the list (a second Escape closes the dialog).
-export function UserCombobox({ users, value, onChange, text, disabled = false }: UserComboboxProps) {
+export function UserCombobox({ users, value, unavailableIds = [], onChange, text, disabled = false }: UserComboboxProps) {
   const id = useId();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
 
   const options: Option[] = [
-    { id: null, name: text.unassigned, swatch: unassignedSwatchStyle },
-    ...users.map((user) => ({ id: user.id, name: user.name, swatch: userSwatchStyles[user.color] })),
+    { id: null, name: text.unassigned, swatch: unassignedSwatchStyle, unavailable: false },
+    ...users.map((user) => ({
+      id: user.id,
+      name: user.name,
+      swatch: userSwatchStyles[user.color],
+      unavailable: unavailableIds.includes(user.id),
+    })),
   ];
   const matches = options.filter((option) => normalize(option.name).includes(normalize(query.trim())));
   const selected = options.find((option) => option.id === value) ?? options[0];
@@ -44,6 +51,7 @@ export function UserCombobox({ users, value, onChange, text, disabled = false }:
   }
 
   function pick(option: Option) {
+    if (option.unavailable) return;
     onChange(option.id);
     setIsOpen(false);
     setQuery('');
@@ -122,18 +130,20 @@ export function UserCombobox({ users, value, onChange, text, disabled = false }:
                 id={optionId(index)}
                 role="option"
                 aria-selected={option.id === value}
+                aria-disabled={option.unavailable || undefined}
                 // mousedown, not click: picks before the input loses focus
                 onMouseDown={(event) => {
                   event.preventDefault();
                   pick(option);
                 }}
                 onMouseEnter={() => setActiveIndex(index)}
-                className={`flex cursor-pointer items-center gap-3 px-3 py-2 text-sm ${
-                  index === activeIndex ? 'bg-gray-100 dark:bg-white/10' : ''
-                }`}
+                className={`flex items-center gap-3 px-3 py-2 text-sm ${
+                  option.unavailable ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
+                } ${index === activeIndex ? 'bg-gray-100 dark:bg-white/10' : ''}`}
               >
                 <span className={`size-3.5 shrink-0 rounded-full ${option.swatch}`} aria-hidden="true" />
                 <span className={`flex-1 truncate ${option.id === null ? 'italic' : 'font-medium'}`}>{option.name}</span>
+                {option.unavailable && <span className="text-xs">{text.cantWalk}</span>}
                 {option.id === value && <span aria-hidden="true">✓</span>}
               </li>
             ))}
