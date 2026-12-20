@@ -158,6 +158,7 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
                   <span className="font-semibold tabular-nums">{walk.time}</span>{' '}
                   <span>{walkDate.format(parseDate(walk.date)!)}</span>
                   {walk.weekly && <span className="opacity-80"> · ↻ {dictionary.schedule.everyWeek}</span>}
+                  {walk.partner && <span className="opacity-80"> · {text.withPartner.replace('{name}', walk.partner)}</span>}
                 </Link>
                 {walk.note && <p className="mt-1 whitespace-pre-line break-words opacity-80">{walk.note}</p>}
               </li>

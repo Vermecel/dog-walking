@@ -12,8 +12,20 @@ CREATE TABLE IF NOT EXISTS walk_assignments (
   -- An account or a walker who hasn't signed up (user_profiles.sql). ON UPDATE
   -- CASCADE moves a walker's walks to their account when they sign up.
   user_id      uuid    REFERENCES user_profiles (user_id) ON UPDATE CASCADE ON DELETE CASCADE,
-  PRIMARY KEY (walk_date, walk_time_id)  -- at most one person per slot
+  PRIMARY KEY (walk_date, walk_time_id)  -- at most one row per slot
 );
+
+-- An optional second walker, who walks along with user_id. Only set when
+-- there is a first walker, and never the same person. Deleting them just
+-- clears this.
+ALTER TABLE walk_assignments ADD COLUMN IF NOT EXISTS second_user_id uuid
+  REFERENCES user_profiles (user_id) ON UPDATE CASCADE ON DELETE SET NULL;
+DO $$ BEGIN
+  ALTER TABLE walk_assignments ADD CONSTRAINT walk_assignments_second_walker CHECK (
+    second_user_id IS NULL OR (user_id IS NOT NULL AND second_user_id <> user_id)
+  );
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 -- Examples (look up ids with: SELECT id, name FROM neon_auth."user";)
 --

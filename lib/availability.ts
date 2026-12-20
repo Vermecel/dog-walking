@@ -95,7 +95,8 @@ export async function removeWeeklyWalk(userId: string, weekday: number, walkTime
 // 2. Can't walk every week (with exceptions)
 
 // Adds the rules, and takes the person off the walks they were assigned to
-// from fromDate on that now clash (the slot is then open). Returns how many.
+// from fromDate on that now clash. A second walker on such a walk takes it
+// over; otherwise the slot is open. Returns how many.
 export async function addWeeklyUnavailability(userId: string, weekday: number, walkTimeIds: number[], fromDate: string): Promise<number> {
   await ensureProfile(userId);
   const [, released] = await sql.transaction([
@@ -105,8 +106,11 @@ export async function addWeeklyUnavailability(userId: string, weekday: number, w
       ON CONFLICT (user_id, weekday, walk_time_id) DO NOTHING
     `,
     sql`
-      UPDATE walk_assignments SET user_id = NULL, note = NULL
-      WHERE user_id = ${userId}::uuid AND walk_date >= ${fromDate}::date
+      UPDATE walk_assignments SET
+        user_id = CASE WHEN user_id = ${userId}::uuid THEN second_user_id ELSE user_id END,
+        note = CASE WHEN user_id = ${userId}::uuid AND second_user_id IS NULL THEN NULL ELSE note END,
+        second_user_id = NULL
+      WHERE (user_id = ${userId}::uuid OR second_user_id = ${userId}::uuid) AND walk_date >= ${fromDate}::date
         AND EXTRACT(ISODOW FROM walk_date) = ${weekday} AND walk_time_id = ANY(${walkTimeIds}::int[])
       RETURNING 1
     `,
@@ -144,7 +148,8 @@ export async function removeException(userId: string, ruleId: number, date: stri
 // 3. Can't walk on a date
 
 // Adds the dates, and takes the person off clashing walks they were assigned
-// to (the slot is then open). Returns how many.
+// to (a second walker takes such a walk over; otherwise it's open). Returns
+// how many.
 export async function addUnavailableDate(userId: string, date: string, walkTimeIds: number[]): Promise<number> {
   await ensureProfile(userId);
   const [, released] = await sql.transaction([
@@ -154,8 +159,11 @@ export async function addUnavailableDate(userId: string, date: string, walkTimeI
       ON CONFLICT DO NOTHING
     `,
     sql`
-      UPDATE walk_assignments SET user_id = NULL, note = NULL
-      WHERE user_id = ${userId}::uuid AND walk_date = ${date}::date AND walk_time_id = ANY(${walkTimeIds}::int[])
+      UPDATE walk_assignments SET
+        user_id = CASE WHEN user_id = ${userId}::uuid THEN second_user_id ELSE user_id END,
+        note = CASE WHEN user_id = ${userId}::uuid AND second_user_id IS NULL THEN NULL ELSE note END,
+        second_user_id = NULL
+      WHERE (user_id = ${userId}::uuid OR second_user_id = ${userId}::uuid) AND walk_date = ${date}::date AND walk_time_id = ANY(${walkTimeIds}::int[])
       RETURNING 1
     `,
   ]);

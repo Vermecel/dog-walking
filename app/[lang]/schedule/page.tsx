@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { requireUser } from '@/lib/auth/require-user';
@@ -18,11 +19,13 @@ import { getScheduleUsers } from '@/lib/users';
 import { getPhone, getRole } from '@/lib/profiles';
 import { canManageWalkers, canReassignWalks } from '@/lib/roles';
 import { getWalkTimes } from '@/lib/walk-times';
+import { isWeekLayout, WEEK_LAYOUT_COOKIE } from '@/lib/week-layout';
 import { signOut } from '../auth/sign-out/actions';
 import { getDictionary, localeFromParams, type Dictionary } from '../dictionaries';
 import { mutedText, page, smallButton as navButton } from '@/app/ui/styles';
 import { userSwatchStyles } from '@/app/ui/user-color-styles';
 import { AssignPicker } from './assign';
+import { LayoutToggle } from './layout-toggle';
 import { MonthView, WeekView } from './calendar-views';
 
 type View = 'week' | 'month';
@@ -62,6 +65,10 @@ async function Schedule({ locale, text, searchParams }: ScheduleProps) {
   const now = today();
   const date = parseDate(typeof query.date === 'string' ? query.date : undefined) ?? now;
 
+  // How this browser lays out the week (saved by the layout buttons)
+  const savedLayout = (await cookies()).get(WEEK_LAYOUT_COOKIE)?.value;
+  const layout = isWeekLayout(savedLayout) ? savedLayout : 'auto';
+
   // The days on screen: one week, or the full weeks covering the month
   const days = view === 'week' ? weekDays(date) : monthWeeks(date).flat();
   const [walkTimes, assignments, unavailable, users, phone, role] = await Promise.all([
@@ -74,8 +81,8 @@ async function Schedule({ locale, text, searchParams }: ScheduleProps) {
   ]);
   const slotText = { noWalks: text.noWalks, unassigned: text.unassigned, everyWeek: text.everyWeek };
   // Only the text the dialog needs is sent to the browser
-  const { pickTitle, walker, search, noMatches, unassigned, note, notePlaceholder, noteNeedsWalker, save, saving, cancel, saveFailed, slotTaken, cantWalk, walkerUnavailable } = text;
-  const pickerText = { pickTitle, walker, search, noMatches, unassigned, note, notePlaceholder, noteNeedsWalker, save, saving, cancel, saveFailed, slotTaken, cantWalk, walkerUnavailable };
+  const { pickTitle, walker, search, noMatches, unassigned, note, notePlaceholder, noteNeedsWalker, save, saving, cancel, saveFailed, slotTaken, cantWalk, walkerUnavailable, secondWalker, noSecondWalker } = text;
+  const pickerText = { pickTitle, walker, search, noMatches, unassigned, note, notePlaceholder, noteNeedsWalker, save, saving, cancel, saveFailed, slotTaken, cantWalk, walkerUnavailable, secondWalker, noSecondWalker };
 
   const intlLocale = locale === 'nl' ? 'nl-NL' : 'en-GB';
   const monthYear = new Intl.DateTimeFormat(intlLocale, {
@@ -137,27 +144,40 @@ async function Schedule({ locale, text, searchParams }: ScheduleProps) {
           </Link>
         </div>
 
-        <div className="flex rounded-md outline-1 outline-gray-300 dark:outline-white/10">
-          {(['week', 'month'] as const).map((option) => (
-            <Link
-              key={option}
-              href={href(option, date)}
-              aria-current={option === view ? 'page' : undefined}
-              className={`px-3 py-1.5 text-sm/6 font-semibold first:rounded-l-md last:rounded-r-md ${
-                option === view
-                  ? 'bg-indigo-600 text-white dark:bg-indigo-500'
-                  : 'hover:bg-gray-100 dark:hover:bg-white/5'
-              }`}
-            >
-              {text[option]}
-            </Link>
-          ))}
+        <div className="flex flex-wrap gap-2">
+          {view === 'week' && (
+            <LayoutToggle
+              layout={layout}
+              text={{
+                layout: text.layout,
+                layoutAuto: text.layoutAuto,
+                layoutColumns: text.layoutColumns,
+                layoutRows: text.layoutRows,
+              }}
+            />
+          )}
+          <div className="flex rounded-md outline-1 outline-gray-300 dark:outline-white/10">
+            {(['week', 'month'] as const).map((option) => (
+              <Link
+                key={option}
+                href={href(option, date)}
+                aria-current={option === view ? 'page' : undefined}
+                className={`px-3 py-1.5 text-sm/6 font-semibold first:rounded-l-md last:rounded-r-md ${
+                  option === view
+                    ? 'bg-indigo-600 text-white dark:bg-indigo-500'
+                    : 'hover:bg-gray-100 dark:hover:bg-white/5'
+                }`}
+              >
+                {text[option]}
+              </Link>
+            ))}
+          </div>
         </div>
       </nav>
 
       <AssignPicker users={users} meId={me.id} canReassign={canReassignWalks(role)} text={pickerText}>
         {view === 'week' ? (
-          <WeekView date={date} today={now} locale={intlLocale} walkTimes={walkTimes} assignments={assignments} unavailable={unavailable} text={slotText} />
+          <WeekView layout={layout} date={date} today={now} locale={intlLocale} walkTimes={walkTimes} assignments={assignments} unavailable={unavailable} text={slotText} />
         ) : (
           <MonthView date={date} today={now} locale={intlLocale} walkTimes={walkTimes} assignments={assignments} unavailable={unavailable} text={slotText} />
         )}

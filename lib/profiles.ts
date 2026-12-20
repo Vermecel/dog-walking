@@ -21,6 +21,7 @@ export type UpcomingWalk = {
   time: string; // "08:00"
   note: string | null;
   weekly: boolean; // from their weekly walks
+  partner: string | null; // the other walker, if they walk it with someone
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -51,12 +52,15 @@ export async function getProfile(userId: string): Promise<Profile | null> {
 
 // The user's next walks, from `fromDate` (YYYY-MM-DD) on, soonest first
 export async function getUpcomingWalks(userId: string, fromDate: string, limit = 10): Promise<UpcomingWalk[]> {
-  // Assigned walks plus weekly ones, looking a year ahead
+  // Assigned walks (as first or second walker) plus weekly ones, a year ahead
   const rows = await sql`
-    SELECT to_char(s.walk_date, 'YYYY-MM-DD') AS date, to_char(t.walk_time, 'HH24:MI') AS time, s.note, s.weekly
+    SELECT to_char(s.walk_date, 'YYYY-MM-DD') AS date, to_char(t.walk_time, 'HH24:MI') AS time, s.note, s.weekly,
+      CASE WHEN s.user_id = ${userId}::uuid THEN w2.name ELSE w1.name END AS partner
     FROM effective_schedule(${fromDate}::date, ${fromDate}::date + 365) AS s
     JOIN walk_times AS t ON t.id = s.walk_time_id
-    WHERE s.user_id = ${userId}
+    LEFT JOIN walkers AS w1 ON w1.id = s.user_id
+    LEFT JOIN walkers AS w2 ON w2.id = s.second_user_id
+    WHERE s.user_id = ${userId}::uuid OR s.second_user_id = ${userId}::uuid
     ORDER BY s.walk_date, t.walk_time
     LIMIT ${limit}
   `;

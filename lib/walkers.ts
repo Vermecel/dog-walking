@@ -54,7 +54,16 @@ export async function updateWalker(
 // Removes a walker who hasn't signed up, and with them their walks (the
 // walk_assignments foreign key cascades). Accounts can't be removed this way.
 export async function removeWalker(id: string): Promise<boolean> {
-  const rows = await sql`DELETE FROM user_profiles WHERE user_id = ${id}::uuid AND name IS NOT NULL RETURNING 1`;
+  const [, rows] = await sql.transaction([
+    // Where they had a second walker, that person keeps the walk (deleting
+    // the walker would otherwise delete the whole assignment)
+    sql`
+      UPDATE walk_assignments SET user_id = second_user_id, second_user_id = NULL
+      WHERE user_id = ${id}::uuid AND second_user_id IS NOT NULL
+        AND EXISTS (SELECT 1 FROM user_profiles WHERE user_id = ${id}::uuid AND name IS NOT NULL)
+    `,
+    sql`DELETE FROM user_profiles WHERE user_id = ${id}::uuid AND name IS NOT NULL RETURNING 1`,
+  ]);
   return rows.length > 0;
 }
 

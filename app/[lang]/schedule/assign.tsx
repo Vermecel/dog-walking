@@ -14,6 +14,7 @@ export type Slot = {
   walkTimeId: number;
   time: string; // "07:30"
   assigneeId: string | null;
+  secondId: string | null; // optional second walker
   note: string | null;
   unavailableIds: string[]; // people who can't walk this slot
 };
@@ -35,6 +36,8 @@ export type PickerText = Pick<
   | 'slotTaken'
   | 'cantWalk'
   | 'walkerUnavailable'
+  | 'secondWalker'
+  | 'noSecondWalker'
 >;
 
 type PickerContext = { open: (slot: Slot) => void; canReassign: boolean; meId: string };
@@ -44,8 +47,9 @@ type AssignPickerProps = {
   users: ScheduleUser[];
   meId: string;
   // Whether the signed-in user may reassign any walk (lib/roles.ts). If not,
-  // they can only take an unassigned walk themselves: assigned walks aren't
-  // clickable, and the dialog only offers them. The server checks this too.
+  // they can only take an unassigned walk themselves, or join an assigned
+  // walk as its second walker; the dialog only offers that. The server
+  // checks this too.
   canReassign: boolean;
   text: PickerText;
   children: ReactNode;
@@ -59,7 +63,6 @@ export function AssignPicker({ users, meId, canReassign, text, children }: Assig
 
   const open = useCallback((newSlot: Slot) => setSlot(newSlot), []);
   const close = useCallback(() => dialog.current?.close(), []);
-  const pickable = canReassign ? users : users.filter((user) => user.id === meId);
 
   // Show the dialog once it has the chosen slot's content
   useEffect(() => {
@@ -85,8 +88,9 @@ export function AssignPicker({ users, meId, canReassign, text, children }: Assig
           <AssignForm
             key={`${slot.date}|${slot.walkTimeId}`}
             slot={slot}
-            users={pickable}
-            initialUserId={canReassign ? slot.assigneeId : meId}
+            users={users}
+            meId={meId}
+            canReassign={canReassign}
             text={text}
             onSavingChange={setIsSaving}
             onDone={close}
@@ -99,29 +103,51 @@ export function AssignPicker({ users, meId, canReassign, text, children }: Assig
 
 type AssignFormProps = {
   slot: Slot;
-  initialUserId: string | null;
   users: ScheduleUser[];
+  meId: string;
+  canReassign: boolean;
   text: PickerText;
   onSavingChange: (saving: boolean) => void;
   onDone: () => void;
 };
 
-function AssignForm({ slot, initialUserId, users, text, onSavingChange, onDone }: AssignFormProps) {
+function AssignForm({ slot, users, meId, canReassign, text, onSavingChange, onDone }: AssignFormProps) {
   const noteId = useId();
-  const [userId, setUserId] = useState(initialUserId);
+  // Without a role you either take an open walk, or join an assigned one as
+  // its second walker (the first walker and the note then stay as they are)
+  const joining = !canReassign && slot.assigneeId !== null;
+  const [userId, setUserId] = useState(canReassign || joining ? slot.assigneeId : meId);
+  const [secondId, setSecondId] = useState(canReassign ? slot.secondId : joining ? meId : null);
   const [note, setNote] = useState(slot.note ?? '');
   const [failed, setFailed] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
+  const firstOptions = canReassign ? users : users.filter((user) => user.id === (joining ? slot.assigneeId : meId));
+  const secondOptions = canReassign ? users.filter((user) => user.id !== userId) : users.filter((user) => user.id === meId);
+  // A second walker walks along with a first one
+  const showSecond = canReassign ? userId !== null : joining;
+
   // A note belongs to an assignment: none without someone assigned
-  const canHaveNote = userId !== null;
+  const hasNote = userId !== null;
+  const canEditNote = hasNote && !joining;
+
+  function pickFirst(id: string | null) {
+    setUserId(id);
+    if (id === null || id === secondId) setSecondId(null);
+  }
 
   function save() {
     setFailed(null);
     onSavingChange(true);
     startTransition(async () => {
       // The note is sent as plain data; the server cleans, checks and stores it
-      const result = await assignWalk({ date: slot.date, walkTimeId: slot.walkTimeId, userId, note: canHaveNote ? note : '' });
+      const result = await assignWalk({
+        date: slot.date,
+        walkTimeId: slot.walkTimeId,
+        userId,
+        secondUserId: userId ? secondId : null,
+        note: hasNote ? note : '',
+      });
       onSavingChange(false);
       // On success the schedule re-renders with the change (see the action)
       if (result.ok) onDone();
@@ -152,13 +178,30 @@ function AssignForm({ slot, initialUserId, users, text, onSavingChange, onDone }
       </div>
 
       <UserCombobox
-        users={users}
+        users={firstOptions}
         value={userId}
         unavailableIds={slot.unavailableIds}
-        onChange={setUserId}
-        disabled={isPending}
+        onChange={pickFirst}
+        disabled={isPending || joining}
         text={{ label: text.walker, search: text.search, noMatches: text.noMatches, unassigned: text.unassigned, cantWalk: text.cantWalk }}
       />
+
+      {showSecond && (
+        <UserCombobox
+          users={secondOptions}
+          value={secondId}
+          unavailableIds={slot.unavailableIds}
+          onChange={setSecondId}
+          disabled={isPending}
+          text={{
+            label: text.secondWalker,
+            search: text.search,
+            noMatches: text.noMatches,
+            unassigned: text.noSecondWalker,
+            cantWalk: text.cantWalk,
+          }}
+        />
+      )}
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor={noteId} className="text-sm font-medium">
@@ -169,13 +212,13 @@ function AssignForm({ slot, initialUserId, users, text, onSavingChange, onDone }
           name="note"
           rows={3}
           maxLength={NOTE_MAX_LENGTH}
-          value={canHaveNote ? note : ''}
+          value={hasNote ? note : ''}
           onChange={(event) => setNote(event.target.value)}
-          disabled={!canHaveNote || isPending}
-          placeholder={canHaveNote ? text.notePlaceholder : text.noteNeedsWalker}
+          disabled={!canEditNote || isPending}
+          placeholder={hasNote ? text.notePlaceholder : text.noteNeedsWalker}
           className="block w-full resize-y rounded-md bg-white px-2 py-1.5 text-sm text-gray-900 outline-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:outline-indigo-500 disabled:opacity-60 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500"
         />
-        {canHaveNote && (
+        {canEditNote && (
           <p className="self-end text-xs text-gray-500 tabular-nums dark:text-gray-400">
             {note.length}/{NOTE_MAX_LENGTH}
           </p>
@@ -206,10 +249,12 @@ function AssignForm({ slot, initialUserId, users, text, onSavingChange, onDone }
 }
 
 // A walk block that opens the dialog for its slot when clicked. Someone who
-// can't reassign walks only gets a button on unassigned walks they can do.
+// can't reassign walks only gets a button where they can take the walk or
+// join it as second walker, and only if they can walk then.
 export function WalkSlot({ slot, className, children }: { slot: Slot; className: string; children: ReactNode }) {
   const { open, canReassign, meId } = useContext(OpenPicker);
-  if (!canReassign && (slot.assigneeId || slot.unavailableIds.includes(meId))) {
+  const canJoin = slot.assigneeId === null || (slot.assigneeId !== meId && slot.secondId === null);
+  if (!canReassign && (!canJoin || slot.unavailableIds.includes(meId))) {
     return <div className={className}>{children}</div>;
   }
   return (

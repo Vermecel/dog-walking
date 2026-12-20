@@ -74,14 +74,17 @@ $$;
 
 -- Every slot from first_day to last_day (both included) and who walks it.
 -- user_id is NULL when nobody does; weekly says it comes from recurring_walks
--- rather than a walk_assignments row.
-CREATE OR REPLACE FUNCTION effective_schedule(first_day date, last_day date)
-RETURNS TABLE (walk_date date, walk_time_id integer, user_id uuid, note text, weekly boolean)
+-- rather than a walk_assignments row (which is also the only place a second
+-- walker can be set).
+DROP FUNCTION IF EXISTS effective_schedule(date, date); -- its columns changed
+CREATE FUNCTION effective_schedule(first_day date, last_day date)
+RETURNS TABLE (walk_date date, walk_time_id integer, user_id uuid, second_user_id uuid, note text, weekly boolean)
 LANGUAGE sql STABLE AS $$
   SELECT
     g.day,
     t.id,
     CASE WHEN a.walk_date IS NULL THEN recurring_walker(g.day, t.id) ELSE a.user_id END,
+    a.second_user_id,
     a.note,
     a.walk_date IS NULL
   FROM (SELECT generate_series(first_day, last_day, interval '1 day')::date AS day) AS g
