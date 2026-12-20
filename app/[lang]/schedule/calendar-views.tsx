@@ -20,6 +20,12 @@ type ViewProps = {
 const dayCell = 'rounded-lg bg-white outline-1 outline-gray-200 dark:bg-white/5 dark:outline-white/10';
 const todayCell = 'outline-2 outline-indigo-500';
 
+// A schedule wider than the screen scrolls sideways within itself. relative
+// keeps absolutely positioned content (the screen-reader-only text) inside it
+// too; without it, that text sticks out of the page on the right, and phones
+// then zoom out the whole page to fit it.
+const scrollsSideways = 'relative overflow-x-auto';
+
 // Below each other: each day's walks fill a row, wrapping as needed. 9rem
 // leaves room for the time in half a walk (two walkers).
 const walksInRows = 'grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2';
@@ -35,7 +41,7 @@ const weekLayoutStyles: Record<WeekLayout, { wrapper: string; days: string; walk
     walks: `${walksInRows} @min-[66rem]:flex @min-[66rem]:flex-col`,
   },
   // Always side by side: scrolls sideways when the screen is too narrow
-  columns: { wrapper: 'overflow-x-auto', days: 'grid min-w-[66rem] grid-cols-7 gap-2', walks: 'flex flex-col gap-2' },
+  columns: { wrapper: scrollsSideways, days: 'grid min-w-[66rem] grid-cols-7 gap-2', walks: 'flex flex-col gap-2' },
   rows: { wrapper: '', days: 'flex flex-col gap-2', walks: walksInRows },
 };
 
@@ -79,7 +85,7 @@ export function MonthView({ date, today, locale, walkTimes, assignments, unavail
   const fullDay = fullDayFormat(locale);
 
   return (
-    <div className="overflow-x-auto">
+    <div className={scrollsSideways}>
       <div className="grid min-w-3xl grid-cols-7 gap-2">
         {/* Weekday names: Monday to Sunday of any week */}
         {weekDays(date).map((day) => (
