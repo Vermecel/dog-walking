@@ -4,8 +4,8 @@ import { handOutOrder } from './user-color-palette';
 export { isUserColor, userColorOrFallback, userColors, type UserColor } from './user-color-palette';
 
 // Gives everyone without a colour (accounts and walkers who haven't signed
-// up) the first colour nobody has yet (in handOutOrder), oldest first. Users beyond the palette's size get
-// none until a colour frees up.
+// up) the first colour nobody has yet (in handOutOrder), oldest first. Users
+// beyond the palette's size get none until a colour frees up.
 export async function assignMissingUserColors(): Promise<void> {
   await sql`
     WITH free AS (

@@ -5,9 +5,9 @@ import { cookies } from 'next/headers';
 import { auth } from '@/lib/auth/server';
 import { parseDate, toISODate, today } from '@/lib/calendar';
 import { cleanNote, NOTE_MAX_LENGTH } from '@/lib/notes';
-import { getRole } from '@/lib/profiles';
+import { getRole, isUserId } from '@/lib/profiles';
 import { canReassignWalks, canRecordBowelMovements } from '@/lib/roles';
-import { isBowelKind, type BowelCounts, type BowelKind } from '@/lib/bowel-kinds';
+import { isBowelKind, noBowelCounts, type BowelCounts, type BowelKind } from '@/lib/bowel-kinds';
 import { clearBowelMovements, pressBowelMovement, walksSlot } from '@/lib/bowel-movements';
 import { setAssignment, takeFreeSlot, takeSecondSpot } from '@/lib/walk-assignments';
 import { isWeekLayout, WEEK_LAYOUT_COOKIE, type WeekLayout } from '@/lib/week-layout';
@@ -24,20 +24,19 @@ export type AssignWalkResult =
   | { ok: true }
   | { ok: false; reason: 'signed_out' | 'invalid' | 'forbidden' | 'taken' | 'unavailable' | 'failed' };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 // Assigns a walk slot to someone with an optional note, or unassigns it.
 // Anyone with a role may do this; without one (a walker), you may only take
 // an unassigned walk yourself, or join a walk as its second walker if that
-// spot is free (see lib/roles.ts). Nobody can be given a walk
-// they've said they can't do (lib/availability.ts). Server actions can be called directly, with any
+// spot is free (see lib/roles.ts). Nobody can be given a walk on a date
+// they've said they can't walk (weekly unavailability doesn't stop it; see
+// lib/availability.ts). Server actions can be called directly, with any
 // input, so every value is checked here, whatever the form already checked.
 export async function assignWalk(input: AssignWalkInput): Promise<AssignWalkResult> {
   const { data: session } = await auth.getSession();
   if (!session?.user) return { ok: false, reason: 'signed_out' };
 
   const date = parseDate(input.date);
-  const isId = (value: unknown) => value === null || (typeof value === 'string' && UUID.test(value));
+  const isId = (value: unknown) => value === null || isUserId(value);
   const validUsers =
     isId(input.userId) &&
     isId(input.secondUserId) &&
@@ -131,6 +130,6 @@ export async function pressBowel(input: BowelInput & { kind: BowelKind }): Promi
 export async function clearBowel(input: BowelInput): Promise<BowelResult> {
   return withBowelPermission(input, async (_userId, day) => {
     await clearBowelMovements(day, input.walkTimeId, input.dogId);
-    return { ok: true, counts: { solid: 0, soft: 0, diarrhoea: 0, constipation: 0, urine: 0 } };
+    return { ok: true, counts: noBowelCounts };
   });
 }

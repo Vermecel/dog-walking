@@ -1,5 +1,5 @@
 import { isAvailabilityLevel, type AvailabilityLevel } from './availability-levels';
-import { sql } from './db';
+import { isUniqueViolation, sql } from './db';
 import { isRole, type Role } from './roles';
 import { userColorOrFallback, type UserColor } from './user-colors';
 
@@ -88,7 +88,7 @@ export async function setUserColor(userId: string, color: UserColor): Promise<bo
     `;
     return true;
   } catch (error) {
-    if ((error as { code?: string }).code === '23505') return false; // unique_violation
+    if (isUniqueViolation(error)) return false;
     throw error;
   }
 }
@@ -112,7 +112,7 @@ export async function setPhone(userId: string, phone: string): Promise<boolean> 
     `;
     return true;
   } catch (error) {
-    if ((error as { code?: string }).code === '23505') return false; // unique_violation
+    if (isUniqueViolation(error)) return false;
     throw error;
   }
 }
@@ -157,4 +157,15 @@ export async function setAvailabilityLevel(userId: string, level: AvailabilityLe
     RETURNING 1
   `;
   return rows.length > 0;
+}
+
+// Every account has a user_profiles row (foreign keys elsewhere need one);
+// makes sure, in case an account was made outside the sign-up page. Does
+// nothing for walkers who haven't signed up (they always have one).
+export async function ensureProfile(userId: string): Promise<void> {
+  await sql`
+    INSERT INTO user_profiles (user_id)
+    SELECT id FROM neon_auth."user" WHERE id = ${userId}::uuid
+    ON CONFLICT (user_id) DO NOTHING
+  `;
 }

@@ -1,5 +1,6 @@
 import { toISODate } from './calendar';
 import { sql } from './db';
+import { ensureProfile } from './profiles';
 import { userColorOrFallback, type UserColor } from './user-colors';
 
 export type Walker = { userId: string; name: string; color: UserColor };
@@ -202,14 +203,4 @@ export async function takeSecondSpot(date: Date, walkTimeId: number, userId: str
     RETURNING 1
   `;
   return inserted.length > 0 ? 'ok' : 'taken';
-}
-
-// Every account has a user_profiles row (the walk_assignments foreign keys
-// need one); make sure, in case an account was made outside the sign-up page
-export async function ensureProfile(userId: string): Promise<void> {
-  await sql`
-    INSERT INTO user_profiles (user_id)
-    SELECT id FROM neon_auth."user" WHERE id = ${userId}::uuid
-    ON CONFLICT (user_id) DO NOTHING
-  `;
 }

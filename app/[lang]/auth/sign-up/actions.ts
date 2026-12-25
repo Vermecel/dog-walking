@@ -3,6 +3,7 @@
 import type { AuthFormState } from '@/app/ui/auth-form';
 import { auth } from '@/lib/auth/server';
 import { localeFromFormData } from '@/lib/i18n';
+import { validName } from '@/lib/names';
 import { cleanPhone } from '@/lib/phone';
 import { claimWalker, hasWalkerWithPhone } from '@/lib/walkers';
 import { redirect } from 'next/navigation';
@@ -15,6 +16,12 @@ export async function signUpWithEmail(
 
   if (!email) {
     return { error: { code: 'email_required' } };
+  }
+
+  // Tidied and checked like on the profile page (lib/names.ts)
+  const checkedName = validName(formData.get('name'));
+  if ('error' in checkedName) {
+    return { error: { code: checkedName.error } };
   }
 
   const phone = cleanPhone(String(formData.get('phone') ?? ''));
@@ -36,7 +43,7 @@ export async function signUpWithEmail(
 
   const { data, error } = await auth.signUp.email({
     email,
-    name: formData.get('name') as string,
+    name: checkedName.name,
     password: formData.get('password') as string,
   });
 

@@ -4,6 +4,7 @@ import { useActionState } from 'react';
 import type { Dictionary } from '@/app/[lang]/dictionaries';
 import { AuthForm, errorText, Field } from '@/app/ui/auth-form';
 import type { Locale } from '@/lib/i18n';
+import { NAME_MAX_LENGTH } from '@/lib/names';
 import { PHONE_INPUT_MAX_LENGTH } from '@/lib/phone';
 import { signUpWithEmail } from './actions';
 
@@ -25,7 +26,15 @@ export function SignUpForm({ locale, text, errors }: SignUpFormProps) {
       isPending={isPending}
       submitLabel={isPending ? text.submitting : text.submit}
     >
-      <Field id="name" label={text.name} type="text" required placeholder={text.namePlaceholder} />
+      <Field
+        id="name"
+        label={text.name}
+        type="text"
+        required
+        autoComplete="name"
+        maxLength={NAME_MAX_LENGTH}
+        placeholder={text.namePlaceholder}
+      />
       <Field id="email" label={text.email} type="email" required placeholder={text.emailPlaceholder} />
       <Field
         id="phone"

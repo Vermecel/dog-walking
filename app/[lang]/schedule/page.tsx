@@ -23,9 +23,10 @@ import { getWalkTimes } from '@/lib/walk-times';
 import { isWeekLayout, WEEK_LAYOUT_COOKIE } from '@/lib/week-layout';
 import { signOut } from '../auth/sign-out/actions';
 import { getDictionary, localeFromParams, type Dictionary } from '../dictionaries';
-import { mutedText, page, smallButton as navButton } from '@/app/ui/styles';
+import { mutedText, page, segment, segmentGroup, smallButton as navButton } from '@/app/ui/styles';
 import { userSwatchStyles } from '@/app/ui/user-color-styles';
 import { AssignPicker } from './assign';
+import { pickPickerText } from './picker-text';
 import { LayoutToggle } from './layout-toggle';
 import { MonthView, WeekView } from './calendar-views';
 
@@ -84,8 +85,7 @@ async function Schedule({ locale, text, searchParams }: ScheduleProps) {
   ]);
   const slotText = { noWalks: text.noWalks, unassigned: text.unassigned, everyWeek: text.everyWeek };
   // Only the text the dialog needs is sent to the browser
-  const { pickTitle, walker, search, noMatches, unassigned, note, notePlaceholder, noteNeedsWalker, save, saving, cancel, saveFailed, slotTaken, cantWalk, usuallyCantWalk, walkerUnavailable, secondWalker, noSecondWalker, close, bowelTitle, bowelKinds, clear, clearDog, bowelTooEarly, bowelFailed } = text;
-  const pickerText = { pickTitle, walker, search, noMatches, unassigned, note, notePlaceholder, noteNeedsWalker, save, saving, cancel, saveFailed, slotTaken, cantWalk, usuallyCantWalk, walkerUnavailable, secondWalker, noSecondWalker, close, bowelTitle, bowelKinds, clear, clearDog, bowelTooEarly, bowelFailed };
+  const pickerText = pickPickerText(text);
 
   const intlLocale = locale === 'nl' ? 'nl-NL' : 'en-GB';
   const monthYear = new Intl.DateTimeFormat(intlLocale, {
@@ -159,17 +159,13 @@ async function Schedule({ locale, text, searchParams }: ScheduleProps) {
               }}
             />
           )}
-          <div className="flex rounded-md outline-1 outline-gray-300 dark:outline-white/10">
+          <div className={segmentGroup}>
             {(['week', 'month'] as const).map((option) => (
               <Link
                 key={option}
                 href={href(option, date)}
                 aria-current={option === view ? 'page' : undefined}
-                className={`px-3 py-1.5 text-sm/6 font-semibold first:rounded-l-md last:rounded-r-md ${
-                  option === view
-                    ? 'bg-indigo-600 text-white dark:bg-indigo-500'
-                    : 'hover:bg-gray-100 dark:hover:bg-white/5'
-                }`}
+                className={segment(option === view)}
               >
                 {text[option]}
               </Link>

@@ -1,4 +1,5 @@
-import { sql } from './db';
+import { isUniqueViolation, sql } from './db';
+import { ensureProfile } from './profiles';
 import { assignMissingUserColors } from './user-colors';
 import type { UserColor } from './user-color-palette';
 
@@ -9,11 +10,6 @@ import type { UserColor } from './user-color-palette';
 //
 // Callers must pass cleaned values (cleanName, cleanPhone) and check the
 // user is signed in.
-
-const UNIQUE_VIOLATION = '23505';
-const isUniqueViolation = (error: unknown, constraint: string) =>
-  (error as { code?: string; constraint?: string }).code === UNIQUE_VIOLATION &&
-  (error as { constraint?: string }).constraint === constraint;
 
 export type WalkerResult = 'ok' | 'phone_taken' | 'color_taken' | 'walker_not_found';
 
@@ -92,7 +88,7 @@ export async function claimWalker(phone: string, userId: string): Promise<boolea
   `;
   if (rows.length > 0) return true;
 
-  await sql`INSERT INTO user_profiles (user_id) VALUES (${userId}::uuid) ON CONFLICT (user_id) DO NOTHING`;
+  await ensureProfile(userId);
   await assignMissingUserColors();
   return false;
 }

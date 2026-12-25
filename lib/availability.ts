@@ -1,5 +1,5 @@
 import { sql } from './db';
-import { ensureProfile } from './walk-assignments';
+import { ensureProfile } from './profiles';
 
 // Weekly walks and unavailability (see db/availability.sql). Weekdays are ISO
 // numbers: 1 = Monday ... 7 = Sunday.

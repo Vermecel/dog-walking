@@ -1,12 +1,13 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, useTransition, type ReactNode } from 'react';
-import type { Dictionary } from '@/app/[lang]/dictionaries';
 import { bowelKey, type BowelCounts } from '@/lib/bowel-kinds';
+import { smallButton, smallPrimaryButton } from '@/app/ui/styles';
 import { NOTE_MAX_LENGTH } from '@/lib/notes';
 import type { ScheduleUser } from '@/lib/users';
 import { assignWalk } from './actions';
-import { BowelMovements, type BowelText } from './bowel-movements';
+import { BowelMovements } from './bowel-movements';
+import type { PickerText } from './picker-text';
 import { UserCombobox } from './user-combobox';
 
 // One walk on one day, as the dialog needs it
@@ -22,29 +23,6 @@ export type Slot = {
   usuallyUnavailableIds: string[]; // weekly unavailability (can still be picked)
 };
 
-export type PickerText = Pick<
-  Dictionary['schedule'],
-  | 'pickTitle'
-  | 'walker'
-  | 'search'
-  | 'noMatches'
-  | 'unassigned'
-  | 'note'
-  | 'notePlaceholder'
-  | 'noteNeedsWalker'
-  | 'save'
-  | 'saving'
-  | 'cancel'
-  | 'saveFailed'
-  | 'slotTaken'
-  | 'cantWalk'
-  | 'usuallyCantWalk'
-  | 'walkerUnavailable'
-  | 'secondWalker'
-  | 'noSecondWalker'
-  | 'close'
-> &
-  BowelText;
 
 type PickerContext = { open: (slot: Slot) => void; canReassign: boolean; meId: string };
 const OpenPicker = createContext<PickerContext>({ open: () => {}, canReassign: false, meId: '' });
@@ -281,11 +259,11 @@ function AssignForm({ slot, users, meId, canReassign, text, onSavingChange, onDo
           type="button"
           onClick={onDone}
           disabled={isPending}
-          className="rounded-md px-3 py-1.5 text-sm/6 font-semibold outline-1 outline-gray-300 hover:bg-gray-100 dark:outline-white/10 dark:hover:bg-white/5"
+          className={smallButton}
         >
           {text.cancel}
         </button>
-        <button type="submit" disabled={isPending} className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm/6 font-semibold text-white hover:bg-indigo-500 disabled:opacity-60 dark:bg-indigo-500 dark:hover:bg-indigo-400">
+        <button type="submit" disabled={isPending} className={smallPrimaryButton}>
           {isPending ? text.saving : text.save}
         </button>
       </div>
@@ -314,7 +292,7 @@ function OwnWalk({ slot, users, text, onDone, children }: { slot: Slot; users: S
         <button
           type="button"
           onClick={onDone}
-          className="rounded-md px-3 py-1.5 text-sm/6 font-semibold outline-1 outline-gray-300 hover:bg-gray-100 dark:outline-white/10 dark:hover:bg-white/5"
+          className={smallButton}
         >
           {text.close}
         </button>

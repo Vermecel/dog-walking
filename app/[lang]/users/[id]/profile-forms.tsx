@@ -3,7 +3,7 @@
 import { startTransition, useActionState, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { Dictionary } from '@/app/[lang]/dictionaries';
 import { errorText } from '@/app/ui/auth-form';
-import { card, input, label } from '@/app/ui/styles';
+import { card, input, label, radioPanel, smallButton, smallDangerButton, smallPrimaryButton } from '@/app/ui/styles';
 import { userSwatchStyles } from '@/app/ui/user-color-styles';
 import type { Locale } from '@/lib/i18n';
 import { cleanName, NAME_MAX_LENGTH } from '@/lib/names';
@@ -16,14 +16,28 @@ import { changeAvailabilityLevel, changePassword, changeRole, removeWalkerAction
 type Text = Dictionary['profile'];
 type Errors = Dictionary['errors'];
 
-const dangerButton =
-  'rounded-md bg-red-600 px-3 py-1.5 text-sm/6 font-semibold text-white hover:bg-red-500 disabled:opacity-50 dark:bg-red-500 dark:hover:bg-red-400';
+// The forms below that keep their inputs controlled submit by hand rather
+// than through <form action>: React resets a form after its action runs,
+// which would leave the inputs out of step with their state
+function submitWithoutReset(formAction: (formData: FormData) => void) {
+  return (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => formAction(formData));
+  };
+}
 
-const cancelButton =
-  'rounded-md px-3 py-1.5 text-sm/6 font-semibold outline-1 outline-gray-300 hover:bg-gray-100 dark:outline-white/10 dark:hover:bg-white/5';
-
-const saveButton =
-  'rounded-md bg-indigo-600 px-3 py-1.5 text-sm/6 font-semibold text-white hover:bg-indigo-500 disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-400';
+// A form value that starts as the stored one, and goes back to the stored one
+// whenever that changes (after a save, the page brings the new value)
+function useStoredValue<T>(stored: T) {
+  const [value, setValue] = useState(stored);
+  const [saved, setSaved] = useState(stored);
+  if (saved !== stored) {
+    setSaved(stored);
+    setValue(stored);
+  }
+  return [value, setValue] as const;
+}
 
 type ProfileFormProps = {
   locale: Locale;
@@ -38,10 +52,8 @@ type ProfileFormProps = {
   errors: Errors;
 };
 
-// Name and colour. The inputs are controlled so a refused save (say, a colour
-// someone just took) keeps what was typed. The form is submitted by hand
-// rather than through <form action>, because React resets a form after its
-// action runs, which would leave the colour buttons out of step with the state.
+// Name, phone number and colour. The inputs are controlled so a refused save
+// (say, a colour someone just took) keeps what was typed.
 export function ProfileForm({ locale, ownerId, walkerId, name, phone, color, colorOwners, text, colorNames, errors }: ProfileFormProps) {
   const [state, formAction, isPending] = useActionState(updateProfile, null);
   const [nameValue, setNameValue] = useState(name);
@@ -60,22 +72,16 @@ export function ProfileForm({ locale, ownerId, walkerId, name, phone, color, col
     setColorValue(color);
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    startTransition(() => formAction(formData));
-  }
-
   return (
     <FormCard
       id="edit"
       title={walkerId ? text.editWalkerTitle : text.editTitle}
-      onSubmit={handleSubmit}
+      onSubmit={submitWithoutReset(formAction)}
       state={state}
       success={text.saved}
       error={errorText(errors, locale, state, 'profile_update_failed')}
       submit={
-        <button type="submit" disabled={isPending || isUnchanged} className={saveButton}>
+        <button type="submit" disabled={isPending || isUnchanged} className={smallPrimaryButton}>
           {isPending ? text.saving : text.save}
         </button>
       }
@@ -154,35 +160,21 @@ export function ProfileForm({ locale, ownerId, walkerId, name, phone, color, col
 
 type RoleFormProps = { locale: Locale; userId: string; role: Role; text: Text; roleNames: Dictionary['roles']; errors: Errors };
 
-// Admins: change someone else's role. A radio list with what each role may
-// do, submitted by hand (no form reset, like ProfileForm).
+// Admins: change someone else's role. A radio list with what each role may do.
 export function RoleForm({ locale, userId, role, text, roleNames, errors }: RoleFormProps) {
   const [state, formAction, isPending] = useActionState(changeRole, null);
-  const [value, setValue] = useState<Role>(role);
-
-  // After a save, show the stored role
-  const [saved, setSaved] = useState(role);
-  if (saved !== role) {
-    setSaved(role);
-    setValue(role);
-  }
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    startTransition(() => formAction(formData));
-  }
+  const [value, setValue] = useStoredValue<Role>(role);
 
   return (
     <FormCard
       id="role"
       title={text.roleTitle}
-      onSubmit={handleSubmit}
+      onSubmit={submitWithoutReset(formAction)}
       state={state}
       success={text.saved}
       error={errorText(errors, locale, state, 'role_change_failed')}
       submit={
-        <button type="submit" disabled={isPending || value === role} className={saveButton}>
+        <button type="submit" disabled={isPending || value === role} className={smallPrimaryButton}>
           {isPending ? text.saving : text.save}
         </button>
       }
@@ -191,10 +183,7 @@ export function RoleForm({ locale, userId, role, text, roleNames, errors }: Role
       <fieldset className="flex flex-col gap-2">
         <legend className="sr-only">{text.roleTitle}</legend>
         {roleChoices.map((choice) => (
-          <label
-            key={roleKey(choice)}
-            className="flex cursor-pointer gap-3 rounded-md p-3 outline-1 outline-gray-200 has-checked:bg-indigo-50 has-checked:outline-2 has-checked:outline-indigo-500 dark:outline-white/10 dark:has-checked:bg-indigo-500/10"
-          >
+          <label key={roleKey(choice)} className={radioPanel}>
             <input
               type="radio"
               name="role"
@@ -222,35 +211,21 @@ type AvailabilityLevelFormProps = {
   errors: Errors;
 };
 
-// Admins: how available someone is, 0 to 4 (lib/availability-levels.ts). A
-// radio list like RoleForm's.
+// Admins: how available someone is, 0 to 4 (lib/availability-levels.ts)
 export function AvailabilityLevelForm({ locale, userId, level, text, errors }: AvailabilityLevelFormProps) {
   const [state, formAction, isPending] = useActionState(changeAvailabilityLevel, null);
-  const [value, setValue] = useState(level);
-
-  // After a save, show the stored level
-  const [saved, setSaved] = useState(level);
-  if (saved !== level) {
-    setSaved(level);
-    setValue(level);
-  }
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    startTransition(() => formAction(formData));
-  }
+  const [value, setValue] = useStoredValue(level);
 
   return (
     <FormCard
       id="availability-level"
       title={text.availabilityLevelTitle}
-      onSubmit={handleSubmit}
+      onSubmit={submitWithoutReset(formAction)}
       state={state}
       success={text.saved}
       error={errorText(errors, locale, state, 'availability_level_failed')}
       submit={
-        <button type="submit" disabled={isPending || value === null || value === level} className={saveButton}>
+        <button type="submit" disabled={isPending || value === null || value === level} className={smallPrimaryButton}>
           {isPending ? text.saving : text.save}
         </button>
       }
@@ -260,10 +235,7 @@ export function AvailabilityLevelForm({ locale, userId, level, text, errors }: A
       <fieldset className="flex flex-col gap-2">
         <legend className="sr-only">{text.availabilityLevelTitle}</legend>
         {[...availabilityLevels].reverse().map((choice) => (
-          <label
-            key={choice}
-            className="flex cursor-pointer items-center gap-3 rounded-md p-3 text-sm outline-1 outline-gray-200 has-checked:bg-indigo-50 has-checked:outline-2 has-checked:outline-indigo-500 dark:outline-white/10 dark:has-checked:bg-indigo-500/10"
-          >
+          <label key={choice} className={`${radioPanel} items-center text-sm`}>
             <input
               type="radio"
               name="level"
@@ -300,15 +272,15 @@ export function RemoveWalkerForm({ locale, walkerId, name, text, errors }: Remov
       submit={
         isConfirming ? (
           <>
-            <button type="button" onClick={() => setIsConfirming(false)} className={cancelButton}>
+            <button type="button" onClick={() => setIsConfirming(false)} className={smallButton}>
               {text.cancel}
             </button>
-            <button type="submit" disabled={isPending} className={dangerButton}>
+            <button type="submit" disabled={isPending} className={smallDangerButton}>
               {isPending ? text.removing : text.removeConfirm}
             </button>
           </>
         ) : (
-          <button type="button" onClick={() => setIsConfirming(true)} className={dangerButton}>
+          <button type="button" onClick={() => setIsConfirming(true)} className={smallDangerButton}>
             {text.remove}
           </button>
         )
@@ -337,7 +309,7 @@ export function PasswordForm({ locale, text, errors }: PasswordFormProps) {
       success={text.passwordChanged}
       error={errorText(errors, locale, state, 'password_change_failed')}
       submit={
-        <button type="submit" disabled={isPending} className={saveButton}>
+        <button type="submit" disabled={isPending} className={smallPrimaryButton}>
           {isPending ? text.changingPassword : text.changePassword}
         </button>
       }

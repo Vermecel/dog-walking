@@ -3,7 +3,7 @@
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth/server';
-import { cleanName, NAME_MAX_LENGTH } from '@/lib/names';
+import { validName } from '@/lib/names';
 import { cleanPhone } from '@/lib/phone';
 import { localeFromFormData } from '@/lib/i18n';
 import { isAvailabilityLevel } from '@/lib/availability-levels';
@@ -29,13 +29,11 @@ export async function updateProfile(_prev: ProfileFormState, formData: FormData)
   const user = session?.user;
   if (!user) return { error: { code: 'not_signed_in' } };
 
-  const rawName = formData.get('name');
+  const checkedName = validName(formData.get('name'));
   const color = formData.get('color');
   const rawPhone = formData.get('phone');
-  if (typeof rawName !== 'string') return { error: { code: 'name_required' } };
-  const name = cleanName(rawName);
-  if (name === '') return { error: { code: 'name_required' } };
-  if (name.length > NAME_MAX_LENGTH) return { error: { code: 'name_too_long' } };
+  if ('error' in checkedName) return { error: { code: checkedName.error } };
+  const { name } = checkedName;
   if (!isUserColor(color)) return { error: { code: 'invalid_color' } };
   const phone = typeof rawPhone === 'string' ? cleanPhone(rawPhone) : null;
   if (!phone) return { error: { code: 'phone_invalid' } };

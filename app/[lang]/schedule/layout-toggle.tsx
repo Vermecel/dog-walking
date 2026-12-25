@@ -1,6 +1,7 @@
 'use client';
 
 import { useOptimistic, useTransition } from 'react';
+import { segment, segmentGroup } from '@/app/ui/styles';
 import type { WeekLayout } from '@/lib/week-layout';
 import { setWeekLayout } from './actions';
 
@@ -19,7 +20,7 @@ export function LayoutToggle({ layout, text }: { layout: WeekLayout; text: Layou
   ];
 
   return (
-    <div role="group" aria-label={text.layout} className="flex rounded-md outline-1 outline-gray-300 dark:outline-white/10">
+    <div role="group" aria-label={text.layout} className={segmentGroup}>
       {options.map((option) => (
         <button
           key={option.value}
@@ -33,9 +34,7 @@ export function LayoutToggle({ layout, text }: { layout: WeekLayout; text: Layou
               await setWeekLayout(option.value);
             })
           }
-          className={`px-3 py-1.5 text-sm/6 font-semibold first:rounded-l-md last:rounded-r-md ${
-            option.value === shown ? 'bg-indigo-600 text-white dark:bg-indigo-500' : 'hover:bg-gray-100 dark:hover:bg-white/5'
-          }`}
+          className={segment(option.value === shown)}
         >
           {option.label}
         </button>

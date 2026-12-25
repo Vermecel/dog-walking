@@ -11,3 +11,12 @@ export function cleanName(value: string): string {
     .replace(/\s+/g, ' ')
     .trim();
 }
+
+// A cleaned name, or why it can't be used (an entry in the dictionaries'
+// "errors" section)
+export function validName(value: unknown): { name: string } | { error: 'name_required' | 'name_too_long' } {
+  const name = typeof value === 'string' ? cleanName(value) : '';
+  if (name === '') return { error: 'name_required' };
+  if (name.length > NAME_MAX_LENGTH) return { error: 'name_too_long' };
+  return { name };
+}

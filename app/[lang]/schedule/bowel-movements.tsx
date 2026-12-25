@@ -1,14 +1,10 @@
 'use client';
 
 import { useId, useOptimistic, useState, useTransition } from 'react';
-import type { Dictionary } from '@/app/[lang]/dictionaries';
 import { bowelKinds, noBowelCounts, pressBowelKind, type BowelCounts, type BowelKind } from '@/lib/bowel-kinds';
 import { clearBowel, pressBowel } from './actions';
+import type { BowelText } from './picker-text';
 
-export type BowelText = Pick<
-  Dictionary['schedule'],
-  'bowelTitle' | 'bowelKinds' | 'clear' | 'clearDog' | 'bowelTooEarly' | 'bowelFailed'
->;
 
 type Change = { dogId: number; kind: BowelKind | 'clear' };
 

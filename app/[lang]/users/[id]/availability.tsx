@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition, type ReactNode } from 'react';
 import type { Dictionary } from '@/app/[lang]/dictionaries';
-import { card, mutedText } from '@/app/ui/styles';
+import { card, mutedText, smallPrimaryButton } from '@/app/ui/styles';
 import {
   addUnavailableDateAction,
   addWeeklyUnavailabilityAction,
@@ -34,8 +34,6 @@ export type AvailabilityProps = {
 
 const smallButton =
   'rounded-md px-2.5 py-1 text-sm font-semibold outline-1 outline-gray-300 hover:bg-gray-100 disabled:opacity-50 dark:outline-white/10 dark:hover:bg-white/5';
-const addButton =
-  'rounded-md bg-indigo-600 px-3 py-1.5 text-sm/6 font-semibold text-white hover:bg-indigo-500 disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-400';
 const field =
   'rounded-md bg-white px-2 py-1.5 text-sm text-gray-900 outline-1 outline-gray-300 focus:outline-2 focus:outline-indigo-500 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:[color-scheme:dark]';
 const listItem =
@@ -285,7 +283,7 @@ function SlotAdder({ mode, walkTimes, weekdayNames, today, text, disabled, onAdd
         </div>
       </fieldset>
 
-      <button type="submit" disabled={!ready || disabled} className={addButton}>
+      <button type="submit" disabled={!ready || disabled} className={smallPrimaryButton}>
         {text.add}
       </button>
     </form>
