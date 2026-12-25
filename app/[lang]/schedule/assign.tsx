@@ -16,7 +16,8 @@ export type Slot = {
   assigneeId: string | null;
   secondId: string | null; // optional second walker
   note: string | null;
-  unavailableIds: string[]; // people who can't walk this slot
+  unavailableIds: string[]; // people who can't walk this date (can't be picked)
+  usuallyUnavailableIds: string[]; // weekly unavailability (can still be picked)
 };
 
 export type PickerText = Pick<
@@ -35,6 +36,7 @@ export type PickerText = Pick<
   | 'saveFailed'
   | 'slotTaken'
   | 'cantWalk'
+  | 'usuallyCantWalk'
   | 'walkerUnavailable'
   | 'secondWalker'
   | 'noSecondWalker'
@@ -181,9 +183,10 @@ function AssignForm({ slot, users, meId, canReassign, text, onSavingChange, onDo
         users={firstOptions}
         value={userId}
         unavailableIds={slot.unavailableIds}
+        usuallyUnavailableIds={slot.usuallyUnavailableIds}
         onChange={pickFirst}
         disabled={isPending || joining}
-        text={{ label: text.walker, search: text.search, noMatches: text.noMatches, unassigned: text.unassigned, cantWalk: text.cantWalk }}
+        text={{ label: text.walker, search: text.search, noMatches: text.noMatches, unassigned: text.unassigned, cantWalk: text.cantWalk, usuallyCantWalk: text.usuallyCantWalk }}
       />
 
       {showSecond && (
@@ -191,6 +194,7 @@ function AssignForm({ slot, users, meId, canReassign, text, onSavingChange, onDo
           users={secondOptions}
           value={secondId}
           unavailableIds={slot.unavailableIds}
+          usuallyUnavailableIds={slot.usuallyUnavailableIds}
           onChange={setSecondId}
           disabled={isPending}
           text={{
@@ -199,6 +203,7 @@ function AssignForm({ slot, users, meId, canReassign, text, onSavingChange, onDo
             noMatches: text.noMatches,
             unassigned: text.noSecondWalker,
             cantWalk: text.cantWalk,
+            usuallyCantWalk: text.usuallyCantWalk,
           }}
         />
       )}
@@ -250,7 +255,8 @@ function AssignForm({ slot, users, meId, canReassign, text, onSavingChange, onDo
 
 // A walk block that opens the dialog for its slot when clicked. Someone who
 // can't reassign walks only gets a button where they can take the walk or
-// join it as second walker, and only if they can walk then.
+// join it as second walker, and only if they haven't said they can't walk on
+// that date (weekly unavailability doesn't stop them).
 export function WalkSlot({ slot, className, children }: { slot: Slot; className: string; children: ReactNode }) {
   const { open, canReassign, meId } = useContext(OpenPicker);
   const canJoin = slot.assigneeId === null || (slot.assigneeId !== meId && slot.secondId === null);

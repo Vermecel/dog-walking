@@ -4,18 +4,19 @@ import { useId, useState, type KeyboardEvent } from 'react';
 import { unassignedSwatchStyle, userSwatchStyles } from '@/app/ui/user-color-styles';
 import type { ScheduleUser } from '@/lib/users';
 
-type ComboboxText = { label: string; search: string; noMatches: string; unassigned: string; cantWalk: string };
+type ComboboxText = { label: string; search: string; noMatches: string; unassigned: string; cantWalk: string; usuallyCantWalk: string };
 
 type UserComboboxProps = {
   users: ScheduleUser[];
   value: string | null; // selected user id; null = unassigned
   unavailableIds?: string[]; // shown, but can't be picked
+  usuallyUnavailableIds?: string[]; // shown with a warning, but can be picked
   onChange: (userId: string | null) => void;
   text: ComboboxText;
   disabled?: boolean;
 };
 
-type Option = { id: string | null; name: string; swatch: string; unavailable: boolean };
+type Option = { id: string | null; name: string; swatch: string; unavailable: boolean; usuallyUnavailable: boolean };
 
 // Lowercase, without accents, so "elo" finds "Éloïse"
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
@@ -24,23 +25,37 @@ const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}
 // pattern). "Unassigned" is always an option. People who can't walk then are
 // listed, greyed out, but can't be picked. Keyboard: ↓/↑ move, Enter picks,
 // Escape closes the list (a second Escape closes the dialog).
-export function UserCombobox({ users, value, unavailableIds = [], onChange, text, disabled = false }: UserComboboxProps) {
+export function UserCombobox({
+  users,
+  value,
+  unavailableIds = [],
+  usuallyUnavailableIds = [],
+  onChange,
+  text,
+  disabled = false,
+}: UserComboboxProps) {
   const id = useId();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
 
   // Nobody first, then everyone in the given order (most available first;
-  // lib/users.ts), except that whoever can't walk this slot goes last
-  const people: Option[] = users.map((user) => ({
-    id: user.id,
-    name: user.name,
-    swatch: userSwatchStyles[user.color],
-    unavailable: unavailableIds.includes(user.id),
-  }));
+  // lib/users.ts), except that whoever usually can't walk then comes after
+  // the rest, and whoever can't walk on this date last
+  const people: Option[] = users.map((user) => {
+    const unavailable = unavailableIds.includes(user.id);
+    return {
+      id: user.id,
+      name: user.name,
+      swatch: userSwatchStyles[user.color],
+      unavailable,
+      usuallyUnavailable: !unavailable && usuallyUnavailableIds.includes(user.id),
+    };
+  });
   const options: Option[] = [
-    { id: null, name: text.unassigned, swatch: unassignedSwatchStyle, unavailable: false },
-    ...people.filter((person) => !person.unavailable),
+    { id: null, name: text.unassigned, swatch: unassignedSwatchStyle, unavailable: false, usuallyUnavailable: false },
+    ...people.filter((person) => !person.unavailable && !person.usuallyUnavailable),
+    ...people.filter((person) => person.usuallyUnavailable),
     ...people.filter((person) => person.unavailable),
   ];
   const matches = options.filter((option) => normalize(option.name).includes(normalize(query.trim())));
@@ -148,6 +163,9 @@ export function UserCombobox({ users, value, unavailableIds = [], onChange, text
                 <span className={`size-3.5 shrink-0 rounded-full ${option.swatch}`} aria-hidden="true" />
                 <span className={`flex-1 truncate ${option.id === null ? 'italic' : 'font-medium'}`}>{option.name}</span>
                 {option.unavailable && <span className="text-xs">{text.cantWalk}</span>}
+                {option.usuallyUnavailable && (
+                  <span className="text-xs text-amber-700 dark:text-amber-400">{text.usuallyCantWalk}</span>
+                )}
                 {option.id === value && <span aria-hidden="true">✓</span>}
               </li>
             ))}

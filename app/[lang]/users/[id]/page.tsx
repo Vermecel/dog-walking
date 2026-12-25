@@ -70,7 +70,6 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
   const intlLocale = locale === 'nl' ? 'nl-NL' : 'en-GB';
   const longDate = new Intl.DateTimeFormat(intlLocale, { day: 'numeric', month: 'long', year: 'numeric' });
   const walkDate = new Intl.DateTimeFormat(intlLocale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
-  const shortDate = new Intl.DateTimeFormat(intlLocale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 
   // Monday to Sunday (1 January 2024 was a Monday), and labels for the lists
   const weekdayFormat = new Intl.DateTimeFormat(intlLocale, { weekday: 'long', timeZone: 'UTC' });
@@ -189,11 +188,13 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
         today={toISODate(now)}
         walkTimes={walkTimes}
         weekdayNames={weekdayNames}
-        weeklyWalks={availability.weeklyWalks.map((slot) => ({ ...slot, label: weeklyLabel(slot) }))}
+        weeklyWalks={availability.weeklyWalks.map((slot) => ({
+          ...slot,
+          label: slot.partner ? `${weeklyLabel(slot)} · ${text.withPartner.replace('{name}', slot.partner)}` : weeklyLabel(slot),
+        }))}
         weeklyUnavailable={availability.weeklyUnavailable.map((rule) => ({
           ...rule,
           label: weeklyLabel(rule),
-          exceptions: rule.exceptions.map((date) => ({ date, label: shortDate.format(parseDate(date)!) })),
         }))}
         unavailableDates={availability.unavailableDates.map((item) => ({
           ...item,

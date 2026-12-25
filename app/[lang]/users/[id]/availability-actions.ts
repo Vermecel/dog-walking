@@ -2,13 +2,9 @@
 
 import { refresh } from 'next/cache';
 import {
-  addException,
   addUnavailableDate,
   addWeeklyUnavailability,
   addWeeklyWalks,
-  getRuleWeekday,
-  isoWeekday,
-  removeException,
   removeUnavailableDate,
   removeWeeklyUnavailability,
   removeWeeklyWalk,
@@ -104,29 +100,6 @@ export async function removeWeeklyUnavailabilityAction(input: { userId: string; 
   return withPermission(input.userId, 'remove', async (userId) => {
     if (!Number.isInteger(input.ruleId)) return invalid;
     await removeWeeklyUnavailability(userId, input.ruleId);
-    return { ok: true };
-  });
-}
-
-// An exception makes them available on one date, so it needs the same
-// permission as removing unavailability
-export async function addExceptionAction(input: { userId: string; ruleId: number; date: string }) {
-  return withPermission(input.userId, 'remove', async (userId) => {
-    const date = upcomingDate(input.date);
-    if (!date) return { ok: false, code: 'date_in_past' };
-    const weekday = Number.isInteger(input.ruleId) ? await getRuleWeekday(userId, input.ruleId) : null;
-    if (weekday === null) return invalid;
-    if (isoWeekday(date) !== weekday) return { ok: false, code: 'exception_wrong_day' };
-    await addException(input.ruleId, toISODate(date));
-    return { ok: true };
-  });
-}
-
-export async function removeExceptionAction(input: { userId: string; ruleId: number; date: string }) {
-  return withPermission(input.userId, 'remove', async (userId) => {
-    const date = typeof input.date === 'string' ? parseDate(input.date) : null;
-    if (!date || !Number.isInteger(input.ruleId)) return invalid;
-    await removeException(userId, input.ruleId, toISODate(date));
     return { ok: true };
   });
 }

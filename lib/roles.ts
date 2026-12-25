@@ -36,8 +36,7 @@ export const canSetWeeklyWalks = (role: Role) => role !== null;
 // Say when someone can't walk (weekly or on a date). Always allowed for yourself.
 export const canAddUnavailability = (role: Role, isSelf: boolean) => isSelf || role !== null;
 
-// Remove someone's unavailability, or add an exception to it (which also makes
-// them available). Always allowed for yourself.
+// Remove someone's unavailability. Always allowed for yourself.
 export const canRemoveUnavailability = (role: Role, isSelf: boolean) => isSelf || role === 'admin';
 
 // Change someone else's role (never your own, so the last admin can't lock

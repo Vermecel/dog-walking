@@ -192,7 +192,8 @@ function WalkList({ day, dayLabel, walkTimes, assignments, unavailable, text, li
                 assigneeId: assignee?.userId ?? null,
                 secondId: second?.userId ?? null,
                 note: assignee?.note ?? null,
-                unavailableIds: unavailable.get(key) ?? [],
+                unavailableIds: unavailable.get(key)?.dates ?? [],
+                usuallyUnavailableIds: unavailable.get(key)?.weekly ?? [],
               }}
               className={
                 assignee && second

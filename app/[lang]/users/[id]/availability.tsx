@@ -3,13 +3,10 @@
 import { useId, useState, useTransition, type ReactNode } from 'react';
 import type { Dictionary } from '@/app/[lang]/dictionaries';
 import { card, mutedText } from '@/app/ui/styles';
-import { addDays, parseDate, toISODate } from '@/lib/calendar';
 import {
-  addExceptionAction,
   addUnavailableDateAction,
   addWeeklyUnavailabilityAction,
   addWeeklyWalksAction,
-  removeExceptionAction,
   removeUnavailableDateAction,
   removeWeeklyUnavailabilityAction,
   removeWeeklyWalkAction,
@@ -27,7 +24,7 @@ export type AvailabilityProps = {
   walkTimes: { id: number; time: string }[];
   weekdayNames: string[]; // Monday first
   weeklyWalks: { weekday: number; walkTimeId: number; label: string }[];
-  weeklyUnavailable: { id: number; weekday: number; label: string; exceptions: { date: string; label: string }[] }[];
+  weeklyUnavailable: { id: number; weekday: number; label: string }[];
   unavailableDates: { date: string; walkTimeId: number; label: string }[];
   // What the signed-in user may do here (lib/roles.ts)
   can: { weekly: boolean; add: boolean; remove: boolean };
@@ -44,7 +41,7 @@ const field =
 const listItem =
   'flex flex-wrap items-center justify-between gap-2 rounded-md px-3 py-2 text-sm outline-1 outline-gray-200 dark:outline-white/10';
 
-// Weekly walks, weekly unavailability (with exceptions) and unavailable dates
+// Weekly walks, weekly unavailability and unavailable dates
 export function Availability(props: AvailabilityProps) {
   const { userId, today, walkTimes, weekdayNames, can, text } = props;
 
@@ -84,57 +81,21 @@ export function Availability(props: AvailabilityProps) {
         )}
       </Card>
 
-      {/* 2. Can't walk every week, with exceptions */}
+      {/* 2. Usually can't walk (every week) */}
       <Card id="unavailable-weekly" title={text.unavailableWeeklyTitle} intro={text.unavailableWeeklyIntro} {...props}>
         {(run, isPending) => (
           <>
             <ItemList empty={text.none}>
               {props.weeklyUnavailable.map((rule) => (
-                <li key={rule.id} className={`${listItem} flex-col items-stretch`}>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span>{rule.label}</span>
-                    {can.remove && (
-                      <RemoveButton
-                        label={rule.label}
-                        text={text}
-                        disabled={isPending}
-                        onClick={() => run(() => removeWeeklyUnavailabilityAction({ userId, ruleId: rule.id }))}
-                      />
-                    )}
-                  </div>
-                  {(rule.exceptions.length > 0 || can.remove) && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className={`${mutedText} text-xs`}>{text.except}</span>
-                      {rule.exceptions.length === 0 && <span className={`${mutedText} text-xs`}>–</span>}
-                      {rule.exceptions.map((exception) => (
-                        <span
-                          key={exception.date}
-                          className="flex items-center gap-1 rounded-full bg-emerald-50 py-0.5 pr-1 pl-2.5 text-xs text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-100"
-                        >
-                          {exception.label}
-                          {can.remove && (
-                            <button
-                              type="button"
-                              disabled={isPending}
-                              aria-label={text.removeItem.replace('{item}', exception.label)}
-                              onClick={() => run(() => removeExceptionAction({ userId, ruleId: rule.id, date: exception.date }))}
-                              className="flex size-5 items-center justify-center rounded-full hover:bg-emerald-200/60 disabled:opacity-50 dark:hover:bg-white/10"
-                            >
-                              ×
-                            </button>
-                          )}
-                        </span>
-                      ))}
-                      {can.remove && (
-                        <ExceptionAdder
-                          weekday={rule.weekday}
-                          today={today}
-                          text={text}
-                          disabled={isPending}
-                          onAdd={(date) => run(() => addExceptionAction({ userId, ruleId: rule.id, date }))}
-                        />
-                      )}
-                    </div>
+                <li key={rule.id} className={listItem}>
+                  <span>{rule.label}</span>
+                  {can.remove && (
+                    <RemoveButton
+                      label={rule.label}
+                      text={text}
+                      disabled={isPending}
+                      onClick={() => run(() => removeWeeklyUnavailabilityAction({ userId, ruleId: rule.id }))}
+                    />
                   )}
                 </li>
               ))}
@@ -328,38 +289,5 @@ function SlotAdder({ mode, walkTimes, weekdayNames, today, text, disabled, onAdd
         {text.add}
       </button>
     </form>
-  );
-}
-
-// A date picker that only offers this rule's day of the week, from today on
-function ExceptionAdder({ weekday, today, text, disabled, onAdd }: { weekday: number; today: string; text: Text; disabled: boolean; onAdd: (date: string) => void }) {
-  const [date, setDate] = useState('');
-  // The first such day from today on; step="7" then allows only that weekday
-  const start = parseDate(today)!;
-  const first = toISODate(addDays(start, (weekday - (((start.getUTCDay() + 6) % 7) + 1) + 7) % 7));
-
-  return (
-    <span className="flex items-center gap-1.5">
-      <input
-        type="date"
-        min={first}
-        step={7}
-        value={date}
-        onChange={(event) => setDate(event.target.value)}
-        aria-label={text.exceptionDate}
-        className={`${field} py-0.5 text-xs`}
-      />
-      <button
-        type="button"
-        disabled={!date || disabled}
-        onClick={() => {
-          onAdd(date);
-          setDate('');
-        }}
-        className={`${smallButton} py-0.5 text-xs`}
-      >
-        {text.addException}
-      </button>
-    </span>
   );
 }

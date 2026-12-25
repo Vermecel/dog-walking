@@ -14,8 +14,11 @@ export type Assignment = Walker & {
 // Assignments by slot; look one up with slotKey. Missing = unassigned.
 export type Assignments = Map<string, Assignment>;
 
-// Who can't walk each slot, by slotKey
-export type Unavailable = Map<string, string[]>;
+// Who can't walk each slot, by slotKey: dates = an unavailable date (can't be
+// assigned); weekly = weekly unavailability (usually can't, but can still be
+// assigned, e.g. when they can after all)
+export type SlotUnavailability = { dates: string[]; weekly: string[] };
+export type Unavailable = Map<string, SlotUnavailability>;
 
 export const slotKey = (date: Date, walkTimeId: number) => `${toISODate(date)}|${walkTimeId}`;
 
@@ -71,33 +74,40 @@ export async function getAssignments(first: Date, last: Date): Promise<Assignmen
 // mark them
 export async function getUnavailable(first: Date, last: Date): Promise<Unavailable> {
   const rows = (await sql`
-    SELECT to_char(u.walk_date, 'YYYY-MM-DD') AS date, u.walk_time_id, u.user_id::text AS user_id
+    SELECT to_char(u.walk_date, 'YYYY-MM-DD') AS date, u.walk_time_id, u.user_id::text AS user_id, 'dates' AS kind
     FROM unavailable_dates AS u
     WHERE u.walk_date BETWEEN ${toISODate(first)}::date AND ${toISODate(last)}::date
     UNION
-    SELECT to_char(g.day, 'YYYY-MM-DD'), r.walk_time_id, r.user_id::text
+    SELECT to_char(g.day, 'YYYY-MM-DD'), r.walk_time_id, r.user_id::text, 'weekly'
     FROM (SELECT generate_series(${toISODate(first)}::date, ${toISODate(last)}::date, interval '1 day')::date AS day) AS g
     JOIN recurring_unavailability AS r ON r.weekday = EXTRACT(ISODOW FROM g.day)
-    WHERE NOT EXISTS (SELECT 1 FROM unavailability_exceptions AS e WHERE e.rule_id = r.id AND e.walk_date = g.day)
-  `) as { date: string; walk_time_id: number; user_id: string }[];
+  `) as { date: string; walk_time_id: number; user_id: string; kind: 'dates' | 'weekly' }[];
 
   const result: Unavailable = new Map();
   for (const row of rows) {
     const key = `${row.date}|${row.walk_time_id}`;
-    result.set(key, [...(result.get(key) ?? []), row.user_id]);
+    const slot = result.get(key) ?? { dates: [], weekly: [] };
+    slot[row.kind].push(row.user_id);
+    result.set(key, slot);
   }
   return result;
 }
 
-export async function isUnavailable(userId: string, date: Date, walkTimeId: number): Promise<boolean> {
-  const [row] = await sql`SELECT is_unavailable(${userId}::uuid, ${toISODate(date)}::date, ${walkTimeId}) AS unavailable`;
-  return row.unavailable === true;
+// Whether someone has said they can't walk on this date at this time. (Weekly
+// unavailability doesn't count here: assigning them overrides it.)
+export async function hasUnavailableDate(userId: string, date: Date, walkTimeId: number): Promise<boolean> {
+  const rows = await sql`
+    SELECT 1 FROM unavailable_dates
+    WHERE user_id = ${userId}::uuid AND walk_date = ${toISODate(date)}::date AND walk_time_id = ${walkTimeId}
+  `;
+  return rows.length > 0;
 }
 
 // Assigns a slot to a walker, an optional second walker and an optional note,
 // replacing whatever it had. A null user unassigns it, which also removes the
 // second walker and the note, since they belong to an assignment. Returns
-// 'unavailable' if either walker can't walk then. The database rejects
+// 'unavailable' if either walker can't walk on that date (weekly
+// unavailability doesn't stop it). The database rejects
 // unknown walk times and people (foreign keys), and a second walker without a
 // first or the same as the first (a check). The note is sent as a query
 // parameter, so its text is stored as-is and can never change the SQL.
@@ -112,13 +122,16 @@ export async function setAssignment(
   const second = userId ? secondUserId : null;
   for (const walker of [userId, second]) {
     if (!walker) continue;
-    if (await isUnavailable(walker, date, walkTimeId)) return 'unavailable';
+    if (await hasUnavailableDate(walker, date, walkTimeId)) return 'unavailable';
     await ensureProfile(walker);
   }
 
-  const [{ weekly }] = await sql`SELECT recurring_walker(${day}::date, ${walkTimeId})::text AS weekly`;
-  if ((userId === weekly && !second && !note) || (userId === null && weekly === null)) {
-    // Just the weekly walker, or nobody where there's no weekly walker: no
+  const [{ weekly, weeklySecond }] = await sql`
+    SELECT recurring_walker(${day}::date, ${walkTimeId})::text AS weekly,
+      recurring_second_walker(${day}::date, ${walkTimeId})::text AS "weeklySecond"
+  `;
+  if ((userId === weekly && second === weeklySecond && !note) || (userId === null && weekly === null)) {
+    // Just the weekly walkers, or nobody where there are no weekly walkers: no
     // row needed (and later changes to the weekly walks then apply here too)
     await sql`DELETE FROM walk_assignments WHERE walk_date = ${day} AND walk_time_id = ${walkTimeId}`;
   } else {
@@ -142,7 +155,7 @@ export async function takeFreeSlot(
   userId: string,
   note: string | null,
 ): Promise<'ok' | 'taken' | 'unavailable'> {
-  if (await isUnavailable(userId, date, walkTimeId)) return 'unavailable';
+  if (await hasUnavailableDate(userId, date, walkTimeId)) return 'unavailable';
   await ensureProfile(userId);
   const day = toISODate(date);
   const rows = await sql`
@@ -165,7 +178,7 @@ export async function takeFreeSlot(
 // or weekly) who isn't you and no second walker yet. Leaves the note alone.
 // Like takeFreeSlot, the checks are part of the change itself.
 export async function takeSecondSpot(date: Date, walkTimeId: number, userId: string): Promise<'ok' | 'taken' | 'unavailable'> {
-  if (await isUnavailable(userId, date, walkTimeId)) return 'unavailable';
+  if (await hasUnavailableDate(userId, date, walkTimeId)) return 'unavailable';
   await ensureProfile(userId);
   const day = toISODate(date);
 
@@ -178,12 +191,13 @@ export async function takeSecondSpot(date: Date, walkTimeId: number, userId: str
   `;
   if (updated.length > 0) return 'ok';
 
-  // A weekly walk without a row for this date yet
+  // A weekly walk without a row for this date yet, and with one weekly
+  // walker that day (two leaves no room)
   const inserted = await sql`
     INSERT INTO walk_assignments (walk_date, walk_time_id, user_id, second_user_id)
-    SELECT ${day}::date, ${walkTimeId}, w.id, ${userId}::uuid
-    FROM (SELECT recurring_walker(${day}::date, ${walkTimeId}) AS id) AS w
-    WHERE w.id IS NOT NULL AND w.id <> ${userId}::uuid
+    SELECT ${day}::date, ${walkTimeId}, w.walkers[1], ${userId}::uuid
+    FROM (SELECT recurring_walkers(${day}::date, ${walkTimeId}) AS walkers) AS w
+    WHERE cardinality(w.walkers) = 1 AND w.walkers[1] <> ${userId}::uuid
     ON CONFLICT (walk_date, walk_time_id) DO NOTHING
     RETURNING 1
   `;

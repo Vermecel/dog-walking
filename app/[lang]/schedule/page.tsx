@@ -81,8 +81,8 @@ async function Schedule({ locale, text, searchParams }: ScheduleProps) {
   ]);
   const slotText = { noWalks: text.noWalks, unassigned: text.unassigned, everyWeek: text.everyWeek };
   // Only the text the dialog needs is sent to the browser
-  const { pickTitle, walker, search, noMatches, unassigned, note, notePlaceholder, noteNeedsWalker, save, saving, cancel, saveFailed, slotTaken, cantWalk, walkerUnavailable, secondWalker, noSecondWalker } = text;
-  const pickerText = { pickTitle, walker, search, noMatches, unassigned, note, notePlaceholder, noteNeedsWalker, save, saving, cancel, saveFailed, slotTaken, cantWalk, walkerUnavailable, secondWalker, noSecondWalker };
+  const { pickTitle, walker, search, noMatches, unassigned, note, notePlaceholder, noteNeedsWalker, save, saving, cancel, saveFailed, slotTaken, cantWalk, usuallyCantWalk, walkerUnavailable, secondWalker, noSecondWalker } = text;
+  const pickerText = { pickTitle, walker, search, noMatches, unassigned, note, notePlaceholder, noteNeedsWalker, save, saving, cancel, saveFailed, slotTaken, cantWalk, usuallyCantWalk, walkerUnavailable, secondWalker, noSecondWalker };
 
   const intlLocale = locale === 'nl' ? 'nl-NL' : 'en-GB';
   const monthYear = new Intl.DateTimeFormat(intlLocale, {
