@@ -14,6 +14,7 @@ import {
   weekDays,
 } from '@/lib/calendar';
 import type { Locale } from '@/lib/i18n';
+import { getBowelMovements, getDogs } from '@/lib/bowel-movements';
 import { getAssignments, getUnavailable } from '@/lib/walk-assignments';
 import { getScheduleUsers } from '@/lib/users';
 import { getPhone, getRole } from '@/lib/profiles';
@@ -71,18 +72,20 @@ async function Schedule({ locale, text, searchParams }: ScheduleProps) {
 
   // The days on screen: one week, or the full weeks covering the month
   const days = view === 'week' ? weekDays(date) : monthWeeks(date).flat();
-  const [walkTimes, assignments, unavailable, users, phone, role] = await Promise.all([
+  const [walkTimes, assignments, unavailable, users, phone, role, dogs, bowel] = await Promise.all([
     getWalkTimes(),
     getAssignments(days[0], days[days.length - 1]),
     getUnavailable(days[0], days[days.length - 1]),
     getScheduleUsers(),
     getPhone(me.id),
     getRole(me.id),
+    getDogs(),
+    getBowelMovements(toISODate(days[0]), toISODate(days[days.length - 1])),
   ]);
   const slotText = { noWalks: text.noWalks, unassigned: text.unassigned, everyWeek: text.everyWeek };
   // Only the text the dialog needs is sent to the browser
-  const { pickTitle, walker, search, noMatches, unassigned, note, notePlaceholder, noteNeedsWalker, save, saving, cancel, saveFailed, slotTaken, cantWalk, usuallyCantWalk, walkerUnavailable, secondWalker, noSecondWalker } = text;
-  const pickerText = { pickTitle, walker, search, noMatches, unassigned, note, notePlaceholder, noteNeedsWalker, save, saving, cancel, saveFailed, slotTaken, cantWalk, usuallyCantWalk, walkerUnavailable, secondWalker, noSecondWalker };
+  const { pickTitle, walker, search, noMatches, unassigned, note, notePlaceholder, noteNeedsWalker, save, saving, cancel, saveFailed, slotTaken, cantWalk, usuallyCantWalk, walkerUnavailable, secondWalker, noSecondWalker, close, bowelTitle, bowelKinds, clear, clearDog, bowelTooEarly, bowelFailed } = text;
+  const pickerText = { pickTitle, walker, search, noMatches, unassigned, note, notePlaceholder, noteNeedsWalker, save, saving, cancel, saveFailed, slotTaken, cantWalk, usuallyCantWalk, walkerUnavailable, secondWalker, noSecondWalker, close, bowelTitle, bowelKinds, clear, clearDog, bowelTooEarly, bowelFailed };
 
   const intlLocale = locale === 'nl' ? 'nl-NL' : 'en-GB';
   const monthYear = new Intl.DateTimeFormat(intlLocale, {
@@ -175,7 +178,15 @@ async function Schedule({ locale, text, searchParams }: ScheduleProps) {
         </div>
       </nav>
 
-      <AssignPicker users={users} meId={me.id} canReassign={canReassignWalks(role)} text={pickerText}>
+      <AssignPicker
+        users={users}
+        meId={me.id}
+        canReassign={canReassignWalks(role)}
+        dogs={dogs}
+        bowel={bowel}
+        today={toISODate(now)}
+        text={pickerText}
+      >
         {view === 'week' ? (
           <WeekView layout={layout} date={date} today={now} locale={intlLocale} walkTimes={walkTimes} assignments={assignments} unavailable={unavailable} text={slotText} />
         ) : (

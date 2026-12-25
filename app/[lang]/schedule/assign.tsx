@@ -2,9 +2,11 @@
 
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, useTransition, type ReactNode } from 'react';
 import type { Dictionary } from '@/app/[lang]/dictionaries';
+import { bowelKey, type BowelCounts } from '@/lib/bowel-kinds';
 import { NOTE_MAX_LENGTH } from '@/lib/notes';
 import type { ScheduleUser } from '@/lib/users';
 import { assignWalk } from './actions';
+import { BowelMovements, type BowelText } from './bowel-movements';
 import { UserCombobox } from './user-combobox';
 
 // One walk on one day, as the dialog needs it
@@ -40,7 +42,9 @@ export type PickerText = Pick<
   | 'walkerUnavailable'
   | 'secondWalker'
   | 'noSecondWalker'
->;
+  | 'close'
+> &
+  BowelText;
 
 type PickerContext = { open: (slot: Slot) => void; canReassign: boolean; meId: string };
 const OpenPicker = createContext<PickerContext>({ open: () => {}, canReassign: false, meId: '' });
@@ -53,12 +57,17 @@ type AssignPickerProps = {
   // walk as its second walker; the dialog only offers that. The server
   // checks this too.
   canReassign: boolean;
+  dogs: { id: number; name: string }[];
+  bowel: Record<string, BowelCounts>; // what the dogs did, by bowelKey
+  today: string; // YYYY-MM-DD: walks after it can't get bowel movements yet
   text: PickerText;
   children: ReactNode;
 };
 
-// Wraps the calendar: provides the one dialog that every WalkSlot opens
-export function AssignPicker({ users, meId, canReassign, text, children }: AssignPickerProps) {
+// Wraps the calendar: provides the one dialog that every WalkSlot opens. It
+// assigns the walk, and (for those who walk it, or anyone with a role) has the
+// dogs' bowel movements on that walk.
+export function AssignPicker({ users, meId, canReassign, dogs, bowel, today, text, children }: AssignPickerProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [slot, setSlot] = useState<Slot | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -85,19 +94,47 @@ export function AssignPicker({ users, meId, canReassign, text, children }: Assig
         onClick={(event) => event.target === event.currentTarget && !isSaving && close()}
         className="m-auto w-full max-w-sm rounded-xl bg-white text-gray-900 shadow-xl outline-1 outline-gray-200 backdrop:bg-black/40 dark:bg-gray-800 dark:text-white dark:outline-white/10"
       >
-        {slot && (
-          // key: a fresh form, with this slot's values, every time one opens
-          <AssignForm
-            key={`${slot.date}|${slot.walkTimeId}`}
-            slot={slot}
-            users={users}
-            meId={meId}
-            canReassign={canReassign}
-            text={text}
-            onSavingChange={setIsSaving}
-            onDone={close}
-          />
-        )}
+        {slot &&
+          (() => {
+            const walksIt = slot.assigneeId === meId || slot.secondId === meId;
+            // From the schedule's current data (it refreshes after each change)
+            const bowelSection = (canReassign || walksIt) && (
+              <BowelMovements
+                date={slot.date}
+                walkTimeId={slot.walkTimeId}
+                dogs={dogs}
+                counts={Object.fromEntries(
+                  dogs.flatMap((dog) => {
+                    const counts = bowel[bowelKey(slot.date, slot.walkTimeId, dog.id)];
+                    return counts ? [[dog.id, counts]] : [];
+                  }),
+                )}
+                tooEarly={slot.date > today}
+                text={text}
+              />
+            );
+            const key = `${slot.date}|${slot.walkTimeId}`;
+            // key: a fresh form, with this slot's values, every time one opens
+            return !canReassign && walksIt ? (
+              // Your own walk, without a role: nothing to assign, just the dogs
+              <OwnWalk key={key} slot={slot} users={users} text={text} onDone={close}>
+                {bowelSection}
+              </OwnWalk>
+            ) : (
+              <AssignForm
+                key={key}
+                slot={slot}
+                users={users}
+                meId={meId}
+                canReassign={canReassign}
+                text={text}
+                onSavingChange={setIsSaving}
+                onDone={close}
+              >
+                {bowelSection}
+              </AssignForm>
+            );
+          })()}
       </dialog>
     </OpenPicker>
   );
@@ -111,9 +148,10 @@ type AssignFormProps = {
   text: PickerText;
   onSavingChange: (saving: boolean) => void;
   onDone: () => void;
+  children?: ReactNode; // the bowel movements, below the note
 };
 
-function AssignForm({ slot, users, meId, canReassign, text, onSavingChange, onDone }: AssignFormProps) {
+function AssignForm({ slot, users, meId, canReassign, text, onSavingChange, onDone, children }: AssignFormProps) {
   const noteId = useId();
   // Without a role you either take an open walk, or join an assigned one as
   // its second walker (the first walker and the note then stay as they are)
@@ -230,6 +268,8 @@ function AssignForm({ slot, users, meId, canReassign, text, onSavingChange, onDo
         )}
       </div>
 
+      {children}
+
       {failed && (
         <p className="text-sm text-red-500" role="alert">
           {failed}
@@ -253,14 +293,46 @@ function AssignForm({ slot, users, meId, canReassign, text, onSavingChange, onDo
   );
 }
 
+// Someone without a role, on a walk they walk: who walks it and the note, and
+// the dogs' bowel movements
+function OwnWalk({ slot, users, text, onDone, children }: { slot: Slot; users: ScheduleUser[]; text: PickerText; onDone: () => void; children: ReactNode }) {
+  const names = [slot.assigneeId, slot.secondId]
+    .map((id) => users.find((user) => user.id === id)?.name)
+    .filter(Boolean)
+    .join(' & ');
+  return (
+    <div className="flex flex-col gap-4 p-5">
+      <div>
+        <h2 id="assign-title" className="text-lg font-bold">
+          {slot.dayLabel} · {slot.time}
+        </h2>
+        <p className="text-sm text-gray-500 dark:text-gray-400">{names}</p>
+      </div>
+      {slot.note && <p className="text-sm break-words whitespace-pre-line">{slot.note}</p>}
+      {children}
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={onDone}
+          className="rounded-md px-3 py-1.5 text-sm/6 font-semibold outline-1 outline-gray-300 hover:bg-gray-100 dark:outline-white/10 dark:hover:bg-white/5"
+        >
+          {text.close}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // A walk block that opens the dialog for its slot when clicked. Someone who
-// can't reassign walks only gets a button where they can take the walk or
-// join it as second walker, and only if they haven't said they can't walk on
-// that date (weekly unavailability doesn't stop them).
+// can't reassign walks only gets a button on walks they walk (for the dogs'
+// bowel movements), or where they can take the walk or join it as second
+// walker, if they haven't said they can't walk on that date (weekly
+// unavailability doesn't stop them).
 export function WalkSlot({ slot, className, children }: { slot: Slot; className: string; children: ReactNode }) {
   const { open, canReassign, meId } = useContext(OpenPicker);
+  const walksIt = slot.assigneeId === meId || slot.secondId === meId;
   const canJoin = slot.assigneeId === null || (slot.assigneeId !== meId && slot.secondId === null);
-  if (!canReassign && (!canJoin || slot.unavailableIds.includes(meId))) {
+  if (!canReassign && !walksIt && (!canJoin || slot.unavailableIds.includes(meId))) {
     return <div className={className}>{children}</div>;
   }
   return (

@@ -47,6 +47,10 @@ export const canChangeRoles = (role: Role) => role === 'admin';
 // including your own
 export const canSetAvailabilityLevel = (role: Role) => role === 'admin';
 
+// Enter the dogs' bowel movements on a walk: anyone who walks it, and anyone
+// with a role on any walk. Only from the day of the walk on (checked apart).
+export const canRecordBowelMovements = (role: Role, walksIt: boolean) => walksIt || role !== null;
+
 // The choices in the role picker, lowest first, and the dictionary key for
 // each ("walker" for null)
 export const roleChoices: readonly Role[] = [null, 'owner', 'admin'];
