@@ -26,20 +26,26 @@ CREATE TABLE IF NOT EXISTS user_profiles (
   -- 'owner' is a dog owner; 'admin' can do the most. Separate from
   -- neon_auth."user".role, which belongs to Neon Auth's admin plugin.
   role       text CHECK (role IN ('admin', 'owner')),
+  -- How available they are, set by admins (see lib/availability-levels.ts):
+  -- 0 emergencies only, 1 their weekly walks only, 2 extra walks now and
+  -- then, 3 flexible, 4 actively seeking walks. NULL: not set yet.
+  availability_level smallint CHECK (availability_level BETWEEN 0 AND 4),
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT user_profiles_walker_has_phone CHECK (name IS NULL OR phone IS NOT NULL)
 );
 
 -- Everyone, in one list: accounts (banned ones left out) and walkers who
 -- haven't signed up (pending). The app reads people through this view.
--- (Recreate with DROP VIEW first when its columns change.)
+-- (New columns may only be added at the end; for other changes, DROP VIEW
+-- first.)
 CREATE OR REPLACE VIEW walkers AS
-  SELECT u.id, u.name, u."createdAt" AS created_at, false AS pending, p.phone, p.color, p.role
+  SELECT u.id, u.name, u."createdAt" AS created_at, false AS pending, p.phone, p.color, p.role,
+    p.availability_level
   FROM neon_auth."user" AS u
   LEFT JOIN user_profiles AS p ON p.user_id = u.id
   WHERE u.banned IS NOT TRUE
   UNION ALL
-  SELECT p.user_id, p.name, p.created_at, true, p.phone, p.color, p.role
+  SELECT p.user_id, p.name, p.created_at, true, p.phone, p.color, p.role, p.availability_level
   FROM user_profiles AS p
   WHERE p.name IS NOT NULL;
 

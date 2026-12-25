@@ -1,3 +1,4 @@
+import { isAvailabilityLevel, type AvailabilityLevel } from './availability-levels';
 import { sql } from './db';
 import { isRole, type Role } from './roles';
 import { userColorOrFallback, type UserColor } from './user-colors';
@@ -131,6 +132,28 @@ export async function setRole(userId: string, role: Role): Promise<boolean> {
     INSERT INTO user_profiles (user_id, role)
     SELECT id, ${role} FROM walkers WHERE id = ${userId}::uuid
     ON CONFLICT (user_id) DO UPDATE SET role = EXCLUDED.role
+    RETURNING 1
+  `;
+  return rows.length > 0;
+}
+
+// How available someone is (lib/availability-levels.ts); null if not set.
+// Only for admins: never fetch it for anyone else's page.
+export async function getAvailabilityLevel(userId: string): Promise<AvailabilityLevel | null> {
+  const rows = (await sql`SELECT availability_level FROM user_profiles WHERE user_id = ${userId}::uuid`) as {
+    availability_level: number | null;
+  }[];
+  const level = rows[0]?.availability_level ?? null;
+  return isAvailabilityLevel(level) ? level : null;
+}
+
+// Sets how available someone is. Returns false if there's no such person. An
+// account without a user_profiles row gets one.
+export async function setAvailabilityLevel(userId: string, level: AvailabilityLevel): Promise<boolean> {
+  const rows = await sql`
+    INSERT INTO user_profiles (user_id, availability_level)
+    SELECT id, ${level} FROM walkers WHERE id = ${userId}::uuid
+    ON CONFLICT (user_id) DO UPDATE SET availability_level = EXCLUDED.availability_level
     RETURNING 1
   `;
   return rows.length > 0;

@@ -95,6 +95,17 @@
       "owner": "Kan ook lopers toevoegen en bewerken, en elke wandeling aan iedereen toewijzen.",
       "admin": "Kan ook lopers verwijderen en de rol van anderen wijzigen."
     },
+    "availabilityLevel": "Beschikbaarheid",
+    "availabilityLevelTitle": "Mate van beschikbaarheid",
+    "availabilityLevelNote": "Alleen beheerders zien dit. Lijsten met lopers zetten mensen met een hoger niveau bovenaan.",
+    "availabilityLevelNotSet": "Niet ingesteld",
+    "availabilityLevels": {
+      "0": "Alleen beschikbaar in noodgevallen",
+      "1": "Alleen beschikbaar voor de eigen vaste wandelingen",
+      "2": "Af en toe beschikbaar voor extra wandelingen",
+      "3": "Flexibel beschikbaar",
+      "4": "Actief op zoek naar wandelingen"
+    },
     "color": "Kleur",
     "upcomingWalks": "Komende wandelingen",
     "noUpcomingWalks": "Geen wandelingen gepland.",
@@ -213,6 +224,8 @@
     "invalid_role": "Kies een van de rollen.",
     "cannot_change_own_role": "Je kunt je eigen rol niet wijzigen.",
     "role_change_failed": "De rol kon niet worden gewijzigd. Probeer het opnieuw.",
+    "invalid_availability_level": "Kies een van de niveaus van beschikbaarheid.",
+    "availability_level_failed": "De beschikbaarheid kon niet worden gewijzigd. Probeer het opnieuw.",
     "invalid_availability": "Kies een dag en ten minste één tijd.",
     "date_in_past": "Kies vandaag of een latere datum.",
     "exception_wrong_day": "Kies een datum op dezelfde dag van de week.",

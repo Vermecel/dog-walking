@@ -6,8 +6,9 @@ import { auth } from '@/lib/auth/server';
 import { cleanName, NAME_MAX_LENGTH } from '@/lib/names';
 import { cleanPhone } from '@/lib/phone';
 import { localeFromFormData } from '@/lib/i18n';
-import { getRole, isUserId, setPhone, setRole, setUserColor } from '@/lib/profiles';
-import { canChangeRoles, canManageWalkers, canRemoveWalkers, isRole } from '@/lib/roles';
+import { isAvailabilityLevel } from '@/lib/availability-levels';
+import { getRole, isUserId, setAvailabilityLevel, setPhone, setRole, setUserColor } from '@/lib/profiles';
+import { canChangeRoles, canManageWalkers, canRemoveWalkers, canSetAvailabilityLevel, isRole } from '@/lib/roles';
 import { isUserColor } from '@/lib/user-colors';
 import { removeWalker, updateWalker } from '@/lib/walkers';
 
@@ -118,6 +119,21 @@ export async function changeRole(_prev: ProfileFormState, formData: FormData): P
   if (userId === session.user.id) return { error: { code: 'cannot_change_own_role' } };
 
   if (!(await setRole(userId, role))) return { error: { code: 'walker_not_found' } };
+  refresh();
+  return { ok: true };
+}
+
+// Admins: set how available someone is (anyone, themselves included)
+export async function changeAvailabilityLevel(_prev: ProfileFormState, formData: FormData): Promise<ProfileFormState> {
+  const { data: session } = await auth.getSession();
+  if (!session?.user) return { error: { code: 'not_signed_in' } };
+  if (!canSetAvailabilityLevel(await getRole(session.user.id))) return { error: { code: 'forbidden' } };
+
+  const userId = formData.get('userId');
+  const level = Number(formData.get('level'));
+  if (!isUserId(userId) || !isAvailabilityLevel(level)) return { error: { code: 'invalid_availability_level' } };
+
+  if (!(await setAvailabilityLevel(userId, level))) return { error: { code: 'walker_not_found' } };
   refresh();
   return { ok: true };
 }

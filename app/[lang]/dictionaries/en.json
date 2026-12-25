@@ -95,6 +95,17 @@
       "owner": "Can also add and edit walkers, and assign any walk to anyone.",
       "admin": "Can also remove walkers and change other people's roles."
     },
+    "availabilityLevel": "Availability",
+    "availabilityLevelTitle": "Availability level",
+    "availabilityLevelNote": "Only admins see this. Walker lists put people with a higher level first.",
+    "availabilityLevelNotSet": "Not set",
+    "availabilityLevels": {
+      "0": "Available in emergencies only",
+      "1": "Available for their weekly walks only",
+      "2": "Available for extra walks now and then",
+      "3": "Flexible availability",
+      "4": "Actively seeking walks"
+    },
     "color": "Colour",
     "upcomingWalks": "Upcoming walks",
     "noUpcomingWalks": "No walks planned.",
@@ -213,6 +224,8 @@
     "invalid_role": "Pick one of the roles.",
     "cannot_change_own_role": "You can't change your own role.",
     "role_change_failed": "Couldn't change the role. Try again.",
+    "invalid_availability_level": "Pick one of the availability levels.",
+    "availability_level_failed": "Couldn't change the availability level. Try again.",
     "invalid_availability": "Choose a day and at least one time.",
     "date_in_past": "Choose today or a later date.",
     "exception_wrong_day": "Choose a date on the same day of the week.",

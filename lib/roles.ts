@@ -8,7 +8,8 @@
 //   up, assign any walk to anyone, set weekly walks, and say when someone
 //   else can't walk.
 // - 'admin': can do all of that, and also remove walkers, change other
-//   people's roles, and remove someone else's unavailability.
+//   people's roles, remove someone else's unavailability, and see and set
+//   how available everyone is.
 //
 // Stored in user_profiles.role (see db/user_profiles.sql).
 
@@ -42,6 +43,10 @@ export const canRemoveUnavailability = (role: Role, isSelf: boolean) => isSelf |
 // Change someone else's role (never your own, so the last admin can't lock
 // everyone out by accident)
 export const canChangeRoles = (role: Role) => role === 'admin';
+
+// See and set how available someone is (lib/availability-levels.ts),
+// including your own
+export const canSetAvailabilityLevel = (role: Role) => role === 'admin';
 
 // The choices in the role picker, lowest first, and the dictionary key for
 // each ("walker" for null)

@@ -7,10 +7,11 @@ import { requireUser } from '@/lib/auth/require-user';
 import { parseDate, toISODate, today } from '@/lib/calendar';
 import { hasLocale, type Locale } from '@/lib/i18n';
 import { getAvailability } from '@/lib/availability';
-import { getColorOwners, getPhone, getProfile, getRole, getUpcomingWalks } from '@/lib/profiles';
+import { getAvailabilityLevel, getColorOwners, getPhone, getProfile, getRole, getUpcomingWalks } from '@/lib/profiles';
 import {
   canAddUnavailability,
   canChangeRoles,
+  canSetAvailabilityLevel,
   canManageWalkers,
   canRemoveUnavailability,
   canRemoveWalkers,
@@ -20,7 +21,7 @@ import {
 import { getWalkTimes } from '@/lib/walk-times';
 import { getDictionary } from '../../dictionaries';
 import { Availability } from './availability';
-import { PasswordForm, ProfileForm, RemoveWalkerForm, RoleForm } from './profile-forms';
+import { AvailabilityLevelForm, PasswordForm, ProfileForm, RemoveWalkerForm, RoleForm } from './profile-forms';
 
 // /[lang]/users/[id]: anyone signed in can view a profile; on your own you
 // also see your email address and can edit your details and password. A
@@ -53,12 +54,15 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
   const now = today();
   // Colours and the phone number are only fetched when you may edit them, so
   // another account's number never leaves the database
-  const [walks, colorOwners, phone, availability, walkTimes] = await Promise.all([
+  // How available someone is: only fetched for admins (nobody else sees it)
+  const seesLevel = canSetAvailabilityLevel(myRole);
+  const [walks, colorOwners, phone, availability, walkTimes, level] = await Promise.all([
     getUpcomingWalks(profile.id, toISODate(now)),
     canEdit ? getColorOwners() : null,
     canEdit ? getPhone(profile.id) : null,
     getAvailability(profile.id, toISODate(now)),
     getWalkTimes(),
+    seesLevel ? getAvailabilityLevel(profile.id) : null,
   ]);
 
   const text = dictionary.profile;
@@ -133,6 +137,19 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
           <dt className={mutedText}>{text.role}</dt>
           <dd>{dictionary.roles[roleKey(profile.role)]}</dd>
 
+          {seesLevel && (
+            <>
+              <dt className={mutedText}>{text.availabilityLevel}</dt>
+              <dd>
+                {level === null ? (
+                  <span className={mutedText}>{text.availabilityLevelNotSet}</span>
+                ) : (
+                  `${level} · ${text.availabilityLevels[level]}`
+                )}
+              </dd>
+            </>
+          )}
+
           <dt className={mutedText}>{text.color}</dt>
           <dd className="flex items-center gap-2">
             <span aria-hidden className={`size-3 rounded-full ${userSwatchStyles[profile.color]}`} />
@@ -201,6 +218,11 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
           roleNames={dictionary.roles}
           errors={dictionary.errors}
         />
+      )}
+
+      {/* Admins: how available someone is (anyone, themselves included) */}
+      {seesLevel && (
+        <AvailabilityLevelForm locale={locale} userId={profile.id} level={level} text={text} errors={dictionary.errors} />
       )}
 
       {canEdit && colorOwners && (

@@ -9,8 +9,9 @@ import type { Locale } from '@/lib/i18n';
 import { cleanName, NAME_MAX_LENGTH } from '@/lib/names';
 import { cleanPhone, PHONE_INPUT_MAX_LENGTH } from '@/lib/phone';
 import { userColors, type UserColor } from '@/lib/user-color-palette';
+import { availabilityLevels, type AvailabilityLevel } from '@/lib/availability-levels';
 import { roleChoices, roleKey, type Role } from '@/lib/roles';
-import { changePassword, changeRole, removeWalkerAction, updateProfile, type ProfileFormState } from './actions';
+import { changeAvailabilityLevel, changePassword, changeRole, removeWalkerAction, updateProfile, type ProfileFormState } from './actions';
 
 type Text = Dictionary['profile'];
 type Errors = Dictionary['errors'];
@@ -206,6 +207,73 @@ export function RoleForm({ locale, userId, role, text, roleNames, errors }: Role
               <span className="font-semibold">{roleNames[roleKey(choice)]}</span>
               <span className="text-gray-500 dark:text-gray-400">{text.roleDescriptions[roleKey(choice)]}</span>
             </span>
+          </label>
+        ))}
+      </fieldset>
+    </FormCard>
+  );
+}
+
+type AvailabilityLevelFormProps = {
+  locale: Locale;
+  userId: string;
+  level: AvailabilityLevel | null; // null: not set yet
+  text: Text;
+  errors: Errors;
+};
+
+// Admins: how available someone is, 0 to 4 (lib/availability-levels.ts). A
+// radio list like RoleForm's.
+export function AvailabilityLevelForm({ locale, userId, level, text, errors }: AvailabilityLevelFormProps) {
+  const [state, formAction, isPending] = useActionState(changeAvailabilityLevel, null);
+  const [value, setValue] = useState(level);
+
+  // After a save, show the stored level
+  const [saved, setSaved] = useState(level);
+  if (saved !== level) {
+    setSaved(level);
+    setValue(level);
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => formAction(formData));
+  }
+
+  return (
+    <FormCard
+      id="availability-level"
+      title={text.availabilityLevelTitle}
+      onSubmit={handleSubmit}
+      state={state}
+      success={text.saved}
+      error={errorText(errors, locale, state, 'availability_level_failed')}
+      submit={
+        <button type="submit" disabled={isPending || value === null || value === level} className={saveButton}>
+          {isPending ? text.saving : text.save}
+        </button>
+      }
+    >
+      <p className="text-sm text-gray-500 dark:text-gray-400">{text.availabilityLevelNote}</p>
+      <input type="hidden" name="userId" value={userId} />
+      <fieldset className="flex flex-col gap-2">
+        <legend className="sr-only">{text.availabilityLevelTitle}</legend>
+        {[...availabilityLevels].reverse().map((choice) => (
+          <label
+            key={choice}
+            className="flex cursor-pointer items-center gap-3 rounded-md p-3 text-sm outline-1 outline-gray-200 has-checked:bg-indigo-50 has-checked:outline-2 has-checked:outline-indigo-500 dark:outline-white/10 dark:has-checked:bg-indigo-500/10"
+          >
+            <input
+              type="radio"
+              name="level"
+              value={choice}
+              checked={value === choice}
+              onChange={() => setValue(choice)}
+              className="accent-indigo-600"
+            />
+            <span className="w-3 font-semibold tabular-nums">{choice}</span>
+            <span>{text.availabilityLevels[choice]}</span>
           </label>
         ))}
       </fieldset>

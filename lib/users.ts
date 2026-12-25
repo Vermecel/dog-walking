@@ -10,13 +10,15 @@ export type ScheduleUser = {
   pending: boolean;
 };
 
-// Everyone who can be assigned a walk (banned accounts excluded), by name,
-// with dog owners last (they walk less often than the walkers)
+// Everyone who can be assigned a walk (banned accounts excluded): the most
+// available first (lib/availability-levels.ts; not set yet counts as 2),
+// then dog owners after walkers, then by name. The assign dialog also moves
+// whoever can't walk a given slot to the bottom (user-combobox.tsx).
 export async function getScheduleUsers(): Promise<ScheduleUser[]> {
   const rows = (await sql`
     SELECT id::text AS id, name, color, pending
     FROM walkers
-    ORDER BY role IS NOT DISTINCT FROM 'owner', lower(name), id
+    ORDER BY coalesce(availability_level, 2) DESC, role IS NOT DISTINCT FROM 'owner', lower(name), id
   `) as { id: string; name: string; color: string | null; pending: boolean }[];
 
   return rows.map((row) => ({ ...row, color: userColorOrFallback(row.color, row.id) }));

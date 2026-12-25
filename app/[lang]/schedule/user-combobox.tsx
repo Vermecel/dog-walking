@@ -30,14 +30,18 @@ export function UserCombobox({ users, value, unavailableIds = [], onChange, text
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
 
+  // Nobody first, then everyone in the given order (most available first;
+  // lib/users.ts), except that whoever can't walk this slot goes last
+  const people: Option[] = users.map((user) => ({
+    id: user.id,
+    name: user.name,
+    swatch: userSwatchStyles[user.color],
+    unavailable: unavailableIds.includes(user.id),
+  }));
   const options: Option[] = [
     { id: null, name: text.unassigned, swatch: unassignedSwatchStyle, unavailable: false },
-    ...users.map((user) => ({
-      id: user.id,
-      name: user.name,
-      swatch: userSwatchStyles[user.color],
-      unavailable: unavailableIds.includes(user.id),
-    })),
+    ...people.filter((person) => !person.unavailable),
+    ...people.filter((person) => person.unavailable),
   ];
   const matches = options.filter((option) => normalize(option.name).includes(normalize(query.trim())));
   const selected = options.find((option) => option.id === value) ?? options[0];
