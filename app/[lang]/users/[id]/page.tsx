@@ -15,13 +15,21 @@ import {
   canManageWalkers,
   canRemoveUnavailability,
   canRemoveWalkers,
+  canSetWantsSecondWalker,
   canSetWeeklyWalks,
   roleKey,
 } from '@/lib/roles';
 import { getWalkTimes } from '@/lib/walk-times';
 import { getDictionary } from '../../dictionaries';
 import { Availability } from './availability';
-import { AvailabilityLevelForm, PasswordForm, ProfileForm, RemoveWalkerForm, RoleForm } from './profile-forms';
+import {
+  AvailabilityLevelForm,
+  PasswordForm,
+  ProfileForm,
+  RemoveWalkerForm,
+  RoleForm,
+  WantsSecondWalkerForm,
+} from './profile-forms';
 
 // /[lang]/users/[id]: anyone signed in can view a profile; on your own you
 // also see your email address and can edit your details and password. A
@@ -149,6 +157,9 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
             </>
           )}
 
+          <dt className={mutedText}>{text.secondWalker}</dt>
+          <dd>{profile.wantsSecondWalker ? text.secondWalkerWanted : text.secondWalkerNotNeeded}</dd>
+
           <dt className={mutedText}>{text.color}</dt>
           <dd className="flex items-center gap-2">
             <span aria-hidden className={`size-3 rounded-full ${userSwatchStyles[profile.color]}`} />
@@ -208,6 +219,16 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
         text={dictionary.availability}
         errors={dictionary.errors}
       />
+
+      {canSetWantsSecondWalker(myRole, isMe) && (
+        <WantsSecondWalkerForm
+          locale={locale}
+          userId={profile.id}
+          wants={profile.wantsSecondWalker}
+          text={text}
+          errors={dictionary.errors}
+        />
+      )}
 
       {/* Admins: someone else's role (never their own) */}
       {!isMe && canChangeRoles(myRole) && (

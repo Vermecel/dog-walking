@@ -30,6 +30,9 @@ CREATE TABLE IF NOT EXISTS user_profiles (
   -- 0 emergencies only, 1 their weekly walks only, 2 extra walks now and
   -- then, 3 flexible, 4 actively seeking walks. NULL: not set yet.
   availability_level smallint CHECK (availability_level BETWEEN 0 AND 4),
+  -- Needs or would like someone walking with them: the schedule then shows
+  -- an open second spot next to them (see lib/roles.ts for who may set it)
+  wants_second_walker boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT user_profiles_walker_has_phone CHECK (name IS NULL OR phone IS NOT NULL)
 );
@@ -40,12 +43,12 @@ CREATE TABLE IF NOT EXISTS user_profiles (
 -- first.)
 CREATE OR REPLACE VIEW walkers AS
   SELECT u.id, u.name, u."createdAt" AS created_at, false AS pending, p.phone, p.color, p.role,
-    p.availability_level
+    p.availability_level, coalesce(p.wants_second_walker, false) AS wants_second_walker
   FROM neon_auth."user" AS u
   LEFT JOIN user_profiles AS p ON p.user_id = u.id
   WHERE u.banned IS NOT TRUE
   UNION ALL
-  SELECT p.user_id, p.name, p.created_at, true, p.phone, p.color, p.role, p.availability_level
+  SELECT p.user_id, p.name, p.created_at, true, p.phone, p.color, p.role, p.availability_level, p.wants_second_walker
   FROM user_profiles AS p
   WHERE p.name IS NOT NULL;
 

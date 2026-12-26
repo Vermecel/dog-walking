@@ -5,7 +5,7 @@ import type { WeekLayout } from '@/lib/week-layout';
 import { WalkSlot } from './assign';
 import { unassignedStyle, userFillStyles } from '@/app/ui/user-color-styles';
 
-type SlotText = { noWalks: string; unassigned: string; everyWeek: string };
+type SlotText = { noWalks: string; unassigned: string; everyWeek: string; secondWanted: string };
 
 type ViewProps = {
   date: Date; // any day in the week or month to show
@@ -154,7 +154,10 @@ function WalkList({ day, dayLabel, walkTimes, assignments, unavailable, text, li
         const assignee = assignments.get(key);
         const name = assignee?.name ?? text.unassigned;
         const second = assignee?.second ?? null;
-        const names = second ? `${name} & ${second.name}` : name;
+        // Nobody walks with someone who wants a second walker: an open spot
+        // is shown next to them
+        const openSecond = !second && !!assignee?.wantsSecond;
+        const names = second ? `${name} & ${second.name}` : openSecond ? `${name} (${text.secondWanted})` : name;
         const weekly = assignee?.weekly ? ` (${text.everyWeek})` : '';
 
         // Week view: the note, up to three lines, line breaks kept. React
@@ -196,20 +199,23 @@ function WalkList({ day, dayLabel, walkTimes, assignments, unavailable, text, li
                 usuallyUnavailableIds: unavailable.get(key)?.weekly ?? [],
               }}
               className={
-                assignee && second
+                assignee && (second || openSecond)
                   ? 'flex flex-col gap-0.5 rounded-md'
                   : `rounded-md border-l-4 ${assignee ? userFillStyles[assignee.color] : unassignedStyle} ${size}`
               }
             >
-              {assignee && second ? (
+              {assignee && (second || openSecond) ? (
                 <>
                   {/* Two walkers: the time and first walker on the left, the
-                      second walker on the right, each in their own colour */}
+                      second walker on the right, each in their own colour.
+                      An open second spot is grey with a dashed edge. */}
                   <span className="flex gap-0.5">
                     <span className={`min-w-0 flex-1 overflow-hidden rounded-md border-l-4 ${userFillStyles[assignee.color]} ${size}`}>
                       {firstWalker}
                     </span>
-                    <span className={`min-w-0 flex-1 overflow-hidden rounded-md border-l-4 ${userFillStyles[second.color]} ${size}`}>
+                    <span
+                      className={`min-w-0 flex-1 overflow-hidden rounded-md border-l-4 ${second ? userFillStyles[second.color] : unassignedStyle} ${size}`}
+                    >
                       <span className={compact ? 'flex' : 'flex flex-col'}>
                         {/* An invisible copy of the time puts both names on one line */}
                         {!compact && (
@@ -217,9 +223,21 @@ function WalkList({ day, dayLabel, walkTimes, assignments, unavailable, text, li
                             {walk.time}
                           </span>
                         )}
-                        <span className="truncate font-medium">
-                          <span className="sr-only">& </span>
-                          {second.name}
+                        <span className="flex min-w-0 gap-1">
+                          {/* Both walkers are weekly ones: marked here too
+                              (screen readers already heard "every week") */}
+                          {second && assignee.weekly && <span aria-hidden="true">↻</span>}
+                          {second ? (
+                            <span className="truncate font-medium">
+                              <span className="sr-only">& </span>
+                              {second.name}
+                            </span>
+                          ) : (
+                            <span className="truncate italic">
+                              <span className="sr-only">({text.secondWanted}) </span>
+                              <span aria-hidden="true">{text.unassigned}</span>
+                            </span>
+                          )}
                         </span>
                       </span>
                     </span>

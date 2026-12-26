@@ -83,7 +83,7 @@ async function Schedule({ locale, text, searchParams }: ScheduleProps) {
     getDogs(),
     getBowelMovements(toISODate(days[0]), toISODate(days[days.length - 1])),
   ]);
-  const slotText = { noWalks: text.noWalks, unassigned: text.unassigned, everyWeek: text.everyWeek };
+  const slotText = { noWalks: text.noWalks, unassigned: text.unassigned, everyWeek: text.everyWeek, secondWanted: text.secondWanted };
   // Only the text the dialog needs is sent to the browser
   const pickerText = pickPickerText(text);
 

@@ -10,6 +10,7 @@ export type Assignment = Walker & {
   second: Walker | null; // optional second walker, along with the first
   note: string | null;
   weekly: boolean; // from their weekly walks, not assigned for this date
+  wantsSecond: boolean; // the (first) walker needs or would like a second walker
 };
 
 // Assignments by slot; look one up with slotKey. Missing = unassigned.
@@ -35,6 +36,7 @@ export async function getAssignments(first: Date, last: Date): Promise<Assignmen
       w.id::text AS user_id,
       w.name,
       w.color,
+      w.wants_second_walker,
       w2.id::text AS second_id,
       w2.name AS second_name,
       w2.color AS second_color
@@ -49,6 +51,7 @@ export async function getAssignments(first: Date, last: Date): Promise<Assignmen
     user_id: string;
     name: string;
     color: string | null;
+    wants_second_walker: boolean;
     second_id: string | null;
     second_name: string | null;
     second_color: string | null;
@@ -66,6 +69,7 @@ export async function getAssignments(first: Date, last: Date): Promise<Assignmen
           : null,
         note: row.note,
         weekly: row.weekly,
+        wantsSecond: row.wants_second_walker,
       },
     ]),
   );

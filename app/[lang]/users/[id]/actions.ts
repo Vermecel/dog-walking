@@ -7,8 +7,15 @@ import { validName } from '@/lib/names';
 import { cleanPhone } from '@/lib/phone';
 import { localeFromFormData } from '@/lib/i18n';
 import { isAvailabilityLevel } from '@/lib/availability-levels';
-import { getRole, isUserId, setAvailabilityLevel, setPhone, setRole, setUserColor } from '@/lib/profiles';
-import { canChangeRoles, canManageWalkers, canRemoveWalkers, canSetAvailabilityLevel, isRole } from '@/lib/roles';
+import { getRole, isUserId, setAvailabilityLevel, setPhone, setRole, setUserColor, setWantsSecondWalker } from '@/lib/profiles';
+import {
+  canChangeRoles,
+  canManageWalkers,
+  canRemoveWalkers,
+  canSetAvailabilityLevel,
+  canSetWantsSecondWalker,
+  isRole,
+} from '@/lib/roles';
 import { isUserColor } from '@/lib/user-colors';
 import { removeWalker, updateWalker } from '@/lib/walkers';
 
@@ -132,6 +139,24 @@ export async function changeAvailabilityLevel(_prev: ProfileFormState, formData:
   if (!isUserId(userId) || !isAvailabilityLevel(level)) return { error: { code: 'invalid_availability_level' } };
 
   if (!(await setAvailabilityLevel(userId, level))) return { error: { code: 'walker_not_found' } };
+  refresh();
+  return { ok: true };
+}
+
+// Whether someone needs or would like a second walker: yourself, or anyone
+// if you have a role
+export async function changeWantsSecondWalker(_prev: ProfileFormState, formData: FormData): Promise<ProfileFormState> {
+  const { data: session } = await auth.getSession();
+  if (!session?.user) return { error: { code: 'not_signed_in' } };
+
+  const userId = formData.get('userId');
+  if (!isUserId(userId)) return { error: { code: 'walker_not_found' } };
+  const isSelf = userId === session.user.id;
+  if (!canSetWantsSecondWalker(await getRole(session.user.id), isSelf)) return { error: { code: 'forbidden' } };
+
+  // A checkbox: sent as "on" when ticked, missing when not
+  const wants = formData.get('wants') === 'on';
+  if (!(await setWantsSecondWalker(userId, wants))) return { error: { code: 'walker_not_found' } };
   refresh();
   return { ok: true };
 }

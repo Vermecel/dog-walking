@@ -3,10 +3,11 @@
 // the same functions to hide what someone can't do anyway.
 //
 // - null (the default), shown as "walker": can take an open walk themselves,
-//   and say when they can't walk (and take that back).
+//   say when they can't walk (and take that back), and say whether they want
+//   a second walker with them.
 // - 'owner', a dog owner: can also add and edit walkers who haven't signed
 //   up, assign any walk to anyone, set weekly walks, and say when someone
-//   else can't walk.
+//   else can't walk or wants a second walker.
 // - 'admin': can do all of that, and also remove walkers, change other
 //   people's roles, remove someone else's unavailability, and see and set
 //   how available everyone is.
@@ -38,6 +39,10 @@ export const canAddUnavailability = (role: Role, isSelf: boolean) => isSelf || r
 
 // Remove someone's unavailability. Always allowed for yourself.
 export const canRemoveUnavailability = (role: Role, isSelf: boolean) => isSelf || role === 'admin';
+
+// Say whether someone needs or would like a second walker on their walks.
+// Always allowed for yourself.
+export const canSetWantsSecondWalker = (role: Role, isSelf: boolean) => isSelf || role !== null;
 
 // Change someone else's role (never your own, so the last admin can't lock
 // everyone out by accident)

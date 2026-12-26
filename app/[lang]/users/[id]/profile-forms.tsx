@@ -11,7 +11,15 @@ import { cleanPhone, PHONE_INPUT_MAX_LENGTH } from '@/lib/phone';
 import { userColors, type UserColor } from '@/lib/user-color-palette';
 import { availabilityLevels, type AvailabilityLevel } from '@/lib/availability-levels';
 import { roleChoices, roleKey, type Role } from '@/lib/roles';
-import { changeAvailabilityLevel, changePassword, changeRole, removeWalkerAction, updateProfile, type ProfileFormState } from './actions';
+import {
+  changeAvailabilityLevel,
+  changePassword,
+  changeRole,
+  changeWantsSecondWalker,
+  removeWalkerAction,
+  updateProfile,
+  type ProfileFormState,
+} from './actions';
 
 type Text = Dictionary['profile'];
 type Errors = Dictionary['errors'];
@@ -249,6 +257,50 @@ export function AvailabilityLevelForm({ locale, userId, level, text, errors }: A
           </label>
         ))}
       </fieldset>
+    </FormCard>
+  );
+}
+
+type WantsSecondWalkerFormProps = {
+  locale: Locale;
+  userId: string;
+  wants: boolean;
+  text: Text;
+  errors: Errors;
+};
+
+// Whether someone needs or would like a second walker on their walks (for
+// yourself, or anyone if you have a role; see lib/roles.ts)
+export function WantsSecondWalkerForm({ locale, userId, wants, text, errors }: WantsSecondWalkerFormProps) {
+  const [state, formAction, isPending] = useActionState(changeWantsSecondWalker, null);
+  const [value, setValue] = useStoredValue(wants);
+
+  return (
+    <FormCard
+      id="second-walker"
+      title={text.secondWalkerTitle}
+      onSubmit={submitWithoutReset(formAction)}
+      state={state}
+      success={text.saved}
+      error={errorText(errors, locale, state, 'second_walker_failed')}
+      submit={
+        <button type="submit" disabled={isPending || value === wants} className={smallPrimaryButton}>
+          {isPending ? text.saving : text.save}
+        </button>
+      }
+    >
+      <input type="hidden" name="userId" value={userId} />
+      <label className={`${radioPanel} items-center text-sm`}>
+        <input
+          type="checkbox"
+          name="wants"
+          checked={value}
+          onChange={(event) => setValue(event.target.checked)}
+          className="accent-indigo-600"
+        />
+        <span>{text.secondWalkerOption}</span>
+      </label>
+      <p className="text-sm text-gray-500 dark:text-gray-400">{text.secondWalkerNote}</p>
     </FormCard>
   );
 }

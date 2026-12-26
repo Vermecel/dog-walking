@@ -14,6 +14,7 @@ export type Profile = {
   since: Date;
   pending: boolean;
   role: Role;
+  wantsSecondWalker: boolean; // needs or would like someone walking with them
 };
 
 // A walk someone is assigned to
@@ -36,15 +37,25 @@ export function isUserId(value: unknown): value is string {
 export async function getProfile(userId: string): Promise<Profile | null> {
   if (!isUserId(userId)) return null;
   const rows = (await sql`
-    SELECT id::text AS id, name, created_at AS since, color, pending, role
+    SELECT id::text AS id, name, created_at AS since, color, pending, role, wants_second_walker
     FROM walkers
     WHERE id = ${userId}::uuid
-  `) as { id: string; name: string; since: Date; color: string | null; pending: boolean; role: string | null }[];
+  `) as {
+    id: string;
+    name: string;
+    since: Date;
+    color: string | null;
+    pending: boolean;
+    role: string | null;
+    wants_second_walker: boolean;
+  }[];
 
   const row = rows[0];
   if (!row) return null;
+  const { wants_second_walker, ...rest } = row;
   return {
-    ...row,
+    ...rest,
+    wantsSecondWalker: wants_second_walker,
     since: new Date(row.since),
     color: userColorOrFallback(row.color, row.id),
     role: isRole(row.role) ? row.role : null,
@@ -154,6 +165,18 @@ export async function setAvailabilityLevel(userId: string, level: AvailabilityLe
     INSERT INTO user_profiles (user_id, availability_level)
     SELECT id, ${level} FROM walkers WHERE id = ${userId}::uuid
     ON CONFLICT (user_id) DO UPDATE SET availability_level = EXCLUDED.availability_level
+    RETURNING 1
+  `;
+  return rows.length > 0;
+}
+
+// Sets whether someone needs or would like a second walker. Returns false if
+// there's no such person. An account without a user_profiles row gets one.
+export async function setWantsSecondWalker(userId: string, wants: boolean): Promise<boolean> {
+  const rows = await sql`
+    INSERT INTO user_profiles (user_id, wants_second_walker)
+    SELECT id, ${wants} FROM walkers WHERE id = ${userId}::uuid
+    ON CONFLICT (user_id) DO UPDATE SET wants_second_walker = EXCLUDED.wants_second_walker
     RETURNING 1
   `;
   return rows.length > 0;
