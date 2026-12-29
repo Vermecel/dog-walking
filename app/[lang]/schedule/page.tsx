@@ -3,36 +3,26 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { getMyRoles } from '@/lib/auth/my-role';
 import { requireUser } from '@/lib/auth/require-user';
-import {
-  addDays,
-  addMonths,
-  isoWeekNumber,
-  monthWeeks,
-  parseDate,
-  startOfWeek,
-  toISODate,
-  today,
-  weekDays,
-} from '@/lib/calendar';
+import { monthWeeks, toISODate, today, weekDays } from '@/lib/calendar';
 import type { Locale } from '@/lib/i18n';
 import { getBowelMovements, getDogs } from '@/lib/bowel-movements';
 import { getAssignments, getUnavailable } from '@/lib/walk-assignments';
 import { getScheduleUsers } from '@/lib/users';
+import { periodTitle, readPeriod } from '@/lib/period';
 import { getPhone } from '@/lib/profiles';
-import { canManageWalkers, canReassignWalks, canRestoreWalkers, canSeeChangeLog } from '@/lib/roles';
+import { canManageWalkers, canReassignWalks, canRestoreWalkers } from '@/lib/roles';
 import { getWalkTimes } from '@/lib/walk-times';
 import { isWeekLayout, WEEK_LAYOUT_COOKIE } from '@/lib/week-layout';
 import { signOut } from '../auth/sign-out/actions';
 import { getDictionary, localeFromParams, type Dictionary } from '../dictionaries';
-import { mutedText, page, segment, segmentGroup, smallButton as navButton } from '@/app/ui/styles';
+import { PeriodNav } from '@/app/ui/period-nav';
+import { mutedText, page, smallButton as navButton } from '@/app/ui/styles';
 import { userSwatchStyles } from '@/app/ui/user-color-styles';
 import { ViewAsBar } from '@/app/ui/view-as/view-as-bar';
 import { AssignPicker } from './assign';
 import { pickPickerText } from './picker-text';
 import { LayoutToggle } from './layout-toggle';
 import { MonthView, WeekView } from './calendar-views';
-
-type View = 'week' | 'month';
 
 // A rounded link in the walkers row (outline colour and style added per use)
 const walkerChip = 'flex items-center gap-2 rounded-full px-3 py-1 text-sm outline-1 hover:bg-gray-100 dark:hover:bg-white/5';
@@ -66,10 +56,9 @@ async function Schedule({ locale, text, viewAsText, roleNames, searchParams }: S
   const me = await requireUser(locale);
 
   // ?view=week|month&date=YYYY-MM-DD; anything else falls back to this week
-  const query = await searchParams;
-  const view: View = query.view === 'month' ? 'month' : 'week';
+  const period = readPeriod(await searchParams);
+  const { view, date } = period;
   const now = today();
-  const date = parseDate(typeof query.date === 'string' ? query.date : undefined) ?? now;
 
   // How this browser lays out the week (saved by the layout buttons)
   const savedLayout = (await cookies()).get(WEEK_LAYOUT_COOKIE)?.value;
@@ -99,20 +88,6 @@ async function Schedule({ locale, text, viewAsText, roleNames, searchParams }: S
   const pickerText = pickPickerText(text);
 
   const intlLocale = locale === 'nl' ? 'nl-NL' : 'en-GB';
-  const monthYear = new Intl.DateTimeFormat(intlLocale, {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(view === 'week' ? addDays(startOfWeek(date), 3) : date); // a week's Thursday decides its month
-
-  const title =
-    view === 'week'
-      ? `${text.weekNumber.replace('{number}', String(isoWeekNumber(date)))} · ${monthYear}`
-      : monthYear;
-
-  const step = (amount: number) => (view === 'week' ? addDays(date, 7 * amount) : addMonths(date, amount));
-  const href = (newView: View, newDate: Date) =>
-    `/${locale}/schedule?view=${newView}&date=${toISODate(newDate)}`;
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
@@ -121,15 +96,16 @@ async function Schedule({ locale, text, viewAsText, roleNames, searchParams }: S
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className={`${mutedText} text-sm font-medium`}>{text.title}</p>
-          <h1 className="text-2xl/9 font-bold first-letter:uppercase">{title}</h1>
+          <h1 className="text-2xl/9 font-bold first-letter:uppercase">{periodTitle(period, intlLocale, text.weekNumber)}</h1>
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {canSeeChangeLog(role) && (
-            <Link className={navButton} href={`/${locale}/change-log`}>
-              {text.changeLog}
-            </Link>
-          )}
+          <Link className={navButton} href={`/${locale}/bowel-movements`}>
+            {text.bowelTitle}
+          </Link>
+          <Link className={navButton} href={`/${locale}/change-log`}>
+            {text.changeLog}
+          </Link>
           <Link className={navButton} href={`/${locale}/users/${me.id}`}>
             {text.myProfile}
           </Link>
@@ -152,45 +128,19 @@ async function Schedule({ locale, text, viewAsText, roleNames, searchParams }: S
         </p>
       )}
 
-      <nav className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex gap-2">
-          <Link className={navButton} href={href(view, step(-1))} aria-label={text.previous}>
-            ‹
-          </Link>
-          <Link className={navButton} href={href(view, now)}>
-            {text.today}
-          </Link>
-          <Link className={navButton} href={href(view, step(1))} aria-label={text.next}>
-            ›
-          </Link>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {view === 'week' && (
-            <LayoutToggle
-              layout={layout}
-              text={{
-                layout: text.layout,
-                layoutAuto: text.layoutAuto,
-                layoutColumns: text.layoutColumns,
-                layoutRows: text.layoutRows,
-              }}
-            />
-          )}
-          <div className={segmentGroup}>
-            {(['week', 'month'] as const).map((option) => (
-              <Link
-                key={option}
-                href={href(option, date)}
-                aria-current={option === view ? 'page' : undefined}
-                className={segment(option === view)}
-              >
-                {text[option]}
-              </Link>
-            ))}
-          </div>
-        </div>
-      </nav>
+      <PeriodNav path={`/${locale}/schedule`} period={period} text={text}>
+        {view === 'week' && (
+          <LayoutToggle
+            layout={layout}
+            text={{
+              layout: text.layout,
+              layoutAuto: text.layoutAuto,
+              layoutColumns: text.layoutColumns,
+              layoutRows: text.layoutRows,
+            }}
+          />
+        )}
+      </PeriodNav>
 
       <AssignPicker
         users={pickerUsers}

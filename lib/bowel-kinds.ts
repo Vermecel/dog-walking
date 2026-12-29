@@ -17,5 +17,11 @@ export function pressBowelKind(counts: BowelCounts, kind: BowelKind): BowelCount
   return { ...counts, [kind]: kind === 'urine' ? (counts.urine > 0 ? 0 : 1) : counts[kind] + 1 };
 }
 
+// Whether anything was entered (clicking urine on and off again leaves zeros)
+export const hasEntries = (counts: BowelCounts | undefined) => !!counts && bowelKinds.some((kind) => counts[kind] > 0);
+
+// Whether there was any stool. Constipation isn't: it's trying without result.
+export const hasStool = (counts: BowelCounts) => counts.solid + counts.soft + counts.diarrhoea > 0;
+
 // A dog's entries for one walk, keyed "YYYY-MM-DD|walkTimeId|dogId"
 export const bowelKey = (date: string, walkTimeId: number, dogId: number) => `${date}|${walkTimeId}|${dogId}`;

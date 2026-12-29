@@ -1,6 +1,7 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useId, useState, useTransition, type ReactNode } from 'react';
+import { Dialog } from '@/app/ui/dialog';
 import { bowelKey, type BowelCounts } from '@/lib/bowel-kinds';
 import { smallButton, smallPrimaryButton } from '@/app/ui/styles';
 import { NOTE_MAX_LENGTH } from '@/lib/notes';
@@ -46,41 +47,15 @@ type AssignPickerProps = {
 // assigns the walk, and (for those who walk it, or anyone with a role) has the
 // dogs' bowel movements on that walk.
 export function AssignPicker({ users, meId, canReassign, dogs, bowel, today, text, children }: AssignPickerProps) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [slot, setSlot] = useState<Slot | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-
-  const open = useCallback((newSlot: Slot) => setSlot(newSlot), []);
-  const close = useCallback(() => dialog.current?.close(), []);
-
-  // Show the dialog once it has the chosen slot's content
-  useEffect(() => {
-    if (slot && !dialog.current?.open) dialog.current?.showModal();
-  }, [slot]);
-
-  // Close it when the page is left (e.g. with the browser's Back button).
-  // Next.js keeps the page alive but hidden, and a dialog left open comes back
-  // as an ordinary block below the calendar: still "open", so clicking a walk
-  // would no longer show it.
-  useLayoutEffect(() => {
-    const element = dialog.current;
-    return () => element?.close();
-  }, []);
+  const close = useCallback(() => setSlot(null), []);
 
   return (
-    <OpenPicker value={{ open, canReassign, meId }}>
+    <OpenPicker value={{ open: setSlot, canReassign, meId }}>
       {children}
 
-      <dialog
-        ref={dialog}
-        aria-labelledby="assign-title"
-        onClose={() => setSlot(null)}
-        // Don't close (Escape) while saving
-        onCancel={(event) => isSaving && event.preventDefault()}
-        // A click on the dimmed backdrop lands on the <dialog> itself: close
-        onClick={(event) => event.target === event.currentTarget && !isSaving && close()}
-        className="m-auto w-full max-w-sm rounded-xl bg-white text-gray-900 shadow-xl outline-1 outline-gray-200 backdrop:bg-black/40 dark:bg-gray-800 dark:text-white dark:outline-white/10"
-      >
+      <Dialog open={slot !== null} onClose={close} labelledBy="assign-title" locked={isSaving}>
         {slot &&
           (() => {
             const walksIt = slot.assigneeId === meId || slot.secondId === meId;
@@ -122,7 +97,7 @@ export function AssignPicker({ users, meId, canReassign, dogs, bowel, today, tex
               </AssignForm>
             );
           })()}
-      </dialog>
+      </Dialog>
     </OpenPicker>
   );
 }

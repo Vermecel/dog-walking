@@ -191,6 +191,27 @@
     "releasedOne": "Saved, and taken off 1 planned walk.",
     "releasedMany": "Saved, and taken off {count} planned walks."
   },
+  "bowelMovements": {
+    "title": "Bowel movements",
+    "intro": "What each dog did per walk. Once anything is entered for a walk, it counts as recorded for every dog, so a dog with nothing entered did nothing.",
+    "day": "Day",
+    "summary": "Walks recorded: {recorded} · without stool: {noStool} · without urine: {noUrine}",
+    "howToEnter": "Click a walk, or a day in the month's graph, to fill it in.",
+    "howToEnterOwn": "You can fill in the walks you walk: click the walk, or its day in the month's graph.",
+    "walk": "Walk",
+    "stillToCome": "Still to come",
+    "barPerWalk": "Number of times per walk. One bar per walk, from left to right: {times}",
+    "notRecorded": "Not recorded",
+    "noStool": "No stool",
+    "noUrine": "No urine",
+    "kinds": {
+      "solid": "Solid",
+      "soft": "Soft",
+      "diarrhoea": "Diarrhoea",
+      "constipation": "Constipation",
+      "urine": "Urine"
+    }
+  },
   "changeLog": {
     "title": "Change log",
     "intro": "Everyone put on or taken off a walk, newest first.",

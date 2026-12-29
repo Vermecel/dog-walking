@@ -3,11 +3,12 @@
 // the same functions to hide what someone can't do anyway.
 //
 // - null (the default), shown as "walker": can take an open walk themselves,
-//   say when they can't walk (and take that back), and say whether they want
-//   a second walker with them.
+//   say when they can't walk (and take that back), say whether they want a
+//   second walker with them, and see the change log and the dogs' bowel
+//   movements.
 // - 'owner', a dog owner: can also add and edit walkers who haven't signed
 //   up, assign any walk to anyone, set weekly walks, and say when someone
-//   else can't walk or wants a second walker, and see the change log.
+//   else can't walk or wants a second walker.
 //   They're the only ones who see other people's email addresses.
 // - 'admin': can do all of that except see email addresses, and also archive
 //   walkers, change other people's roles, remove someone else's
@@ -73,10 +74,8 @@ export const canSetAvailabilityLevel = (role: Role) => isAdmin(role);
 // with a role on any walk. Only from the day of the walk on (checked apart).
 export const canRecordBowelMovements = (role: Role, walksIt: boolean) => walksIt || role !== null;
 
-// See the change log: who was put on or taken off which walk, and by whom
-export const canSeeChangeLog = (role: Role) => role !== null;
-
-// Delete entries from the change log: developers only, not admins
+// Delete entries from the change log (which everyone can see): developers
+// only, not admins
 export const canDeleteChangeLog = (role: Role) => role === 'developer';
 
 // The choices in the role picker, lowest first, and the dictionary key for

@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useOptimistic, useState, useTransition } from 'react';
-import { bowelKinds, noBowelCounts, pressBowelKind, type BowelCounts, type BowelKind } from '@/lib/bowel-kinds';
+import { bowelKinds, hasEntries, noBowelCounts, pressBowelKind, type BowelCounts, type BowelKind } from '@/lib/bowel-kinds';
 import { clearBowel, pressBowel } from './actions';
 import type { BowelText } from './picker-text';
 
@@ -49,7 +49,6 @@ export function BowelMovements({ date, walkTimeId, dogs, counts, tooEarly, text 
 
       {dogs.map((dog) => {
         const dogCounts = shown[dog.id] ?? noBowelCounts;
-        const anything = bowelKinds.some((kind) => dogCounts[kind] > 0);
         return (
           <div key={dog.id} className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-2">
@@ -57,7 +56,7 @@ export function BowelMovements({ date, walkTimeId, dogs, counts, tooEarly, text 
               <button
                 type="button"
                 onClick={() => run({ dogId: dog.id, kind: 'clear' })}
-                disabled={tooEarly || !anything}
+                disabled={tooEarly || !hasEntries(dogCounts)}
                 aria-label={text.clearDog.replace('{dog}', dog.name)}
                 className="rounded-md px-2 py-0.5 text-xs font-semibold outline-1 outline-gray-300 hover:bg-gray-100 disabled:opacity-40 dark:outline-white/10 dark:hover:bg-white/5"
               >

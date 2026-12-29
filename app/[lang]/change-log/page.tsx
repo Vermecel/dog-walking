@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { mutedText, page, smallButton } from '@/app/ui/styles';
 import { ViewAsBar } from '@/app/ui/view-as/view-as-bar';
@@ -7,7 +6,7 @@ import { getMyRoles } from '@/lib/auth/my-role';
 import { requireUser } from '@/lib/auth/require-user';
 import { addDays, parseDate } from '@/lib/calendar';
 import type { Locale } from '@/lib/i18n';
-import { canDeleteChangeLog, canSeeChangeLog } from '@/lib/roles';
+import { canDeleteChangeLog } from '@/lib/roles';
 import { getWalkLog, isLogId, type WalkLogEntry } from '@/lib/walk-log';
 import { getDictionary, localeFromParams } from '../dictionaries';
 import { EntryList } from './entry-list';
@@ -15,7 +14,8 @@ import { EntryList } from './entry-list';
 type SearchParams = Record<string, string | string[] | undefined>;
 
 // /[lang]/change-log: who was put on or taken off which walk, when, and by
-// whom. For anyone with a role; developers can delete entries (lib/roles.ts).
+// whom. For everyone who is signed in; developers can delete entries
+// (lib/roles.ts).
 export default async function ChangeLogPage({ params, searchParams }: PageProps<'/[lang]/change-log'>) {
   const locale = await localeFromParams(params);
 
@@ -32,7 +32,6 @@ export default async function ChangeLogPage({ params, searchParams }: PageProps<
 async function ChangeLog({ locale, searchParams }: { locale: Locale; searchParams: Promise<SearchParams> }) {
   const me = await requireUser(locale);
   const [dictionary, myRoles, query] = await Promise.all([getDictionary(locale), getMyRoles(me.id), searchParams]);
-  if (!canSeeChangeLog(myRoles.current)) redirect(`/${locale}/schedule`);
 
   // ?before=<entry id>: older entries
   const before = isLogId(query.before) ? query.before : null;

@@ -191,6 +191,27 @@
     "releasedOne": "Opgeslagen, en van 1 geplande wandeling gehaald.",
     "releasedMany": "Opgeslagen, en van {count} geplande wandelingen gehaald."
   },
+  "bowelMovements": {
+    "title": "Ontlasting",
+    "intro": "Wat elke hond per wandeling deed. Zodra er iets is ingevuld voor een wandeling, geldt die als bijgehouden voor alle honden: een hond waarbij niets is ingevuld, heeft dus niets gedaan.",
+    "day": "Dag",
+    "summary": "Bijgehouden wandelingen: {recorded} · zonder ontlasting: {noStool} · zonder urine: {noUrine}",
+    "howToEnter": "Klik op een wandeling, of op een dag in de maandgrafiek, om die in te vullen.",
+    "howToEnterOwn": "Je kunt de wandelingen invullen die je zelf loopt: klik op de wandeling, of op de dag in de maandgrafiek.",
+    "walk": "Wandeling",
+    "stillToCome": "Komt nog",
+    "barPerWalk": "Aantal keer per wandeling. Eén balk per wandeling, van links naar rechts: {times}",
+    "notRecorded": "Niet ingevuld",
+    "noStool": "Geen ontlasting",
+    "noUrine": "Geen urine",
+    "kinds": {
+      "solid": "Vast",
+      "soft": "Zacht",
+      "diarrhoea": "Diarree",
+      "constipation": "Verstopping",
+      "urine": "Urine"
+    }
+  },
   "changeLog": {
     "title": "Wijzigingen",
     "intro": "Iedereen die op een wandeling is gezet of eraf is gehaald, nieuwste eerst.",

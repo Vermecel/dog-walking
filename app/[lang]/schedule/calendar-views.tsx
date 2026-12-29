@@ -17,8 +17,12 @@ type ViewProps = {
   text: SlotText;
 };
 
-const dayCell = 'rounded-lg bg-white outline-1 outline-gray-200 dark:bg-white/5 dark:outline-white/10';
-const todayCell = 'outline-2 outline-indigo-500';
+// A day's box. Each day gets one of the two outlines, never both: the dark
+// colour of the normal one would override today's. Today's is drawn inside the
+// box, so a schedule that scrolls sideways doesn't cut it off at the edges.
+const dayCell = 'rounded-lg bg-white dark:bg-white/5';
+const normalOutline = 'outline-1 outline-gray-200 dark:outline-white/10';
+const todayOutline = 'outline-2 -outline-offset-2 outline-indigo-500 dark:outline-indigo-400';
 
 // A schedule wider than the screen scrolls sideways within itself. relative
 // keeps absolutely positioned content (the screen-reader-only text) inside it
@@ -56,7 +60,7 @@ export function WeekView({ layout, date, today, locale, walkTimes, assignments, 
     <div className={styles.wrapper}>
       <ol className={styles.days}>
         {weekDays(date).map((day) => (
-          <li key={toISODate(day)} className={`${dayCell} ${isSameDay(day, today) ? todayCell : ''} flex flex-col gap-3 p-3`}>
+          <li key={toISODate(day)} className={`${dayCell} ${isSameDay(day, today) ? todayOutline : normalOutline} flex flex-col gap-3 p-3`}>
             <time dateTime={toISODate(day)} className="flex flex-col">
               <span className="text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">
                 {weekday.format(day)}
@@ -97,7 +101,7 @@ export function MonthView({ date, today, locale, walkTimes, assignments, unavail
         {monthWeeks(date).flat().map((day) => (
           <div
             key={toISODate(day)}
-            className={`${dayCell} ${isSameDay(day, today) ? todayCell : ''} ${
+            className={`${dayCell} ${isSameDay(day, today) ? todayOutline : normalOutline} ${
               isSameMonth(day, date) ? '' : 'opacity-40'
             } flex min-h-28 flex-col gap-1.5 p-2`}
           >
