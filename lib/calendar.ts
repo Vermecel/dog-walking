@@ -23,6 +23,12 @@ export function today(timeZone = 'Europe/Amsterdam'): Date {
   return parseDate(value)!;
 }
 
+// The current date and time in the given time zone: "2026-12-17 14:05"
+export function localNow(timeZone = 'Europe/Amsterdam'): string {
+  const time = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' }).format(new Date());
+  return `${toISODate(today(timeZone))} ${time}`;
+}
+
 export function addDays(date: Date, days: number): Date {
   return new Date(date.getTime() + days * DAY_MS);
 }

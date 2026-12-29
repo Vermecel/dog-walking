@@ -35,6 +35,10 @@ CREATE TABLE IF NOT EXISTS user_profiles (
   -- an open second spot next to them (see lib/roles.ts for who may set it)
   wants_second_walker boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
+  -- Set when a walker who hasn't signed up is archived (lib/walkers.ts): they
+  -- keep their past walks and change log entries, but aren't listed or
+  -- assignable, and can't sign up, until a developer brings them back
+  archived_at timestamptz,
   CONSTRAINT user_profiles_walker_has_phone CHECK (name IS NULL OR phone IS NOT NULL)
 );
 
@@ -43,18 +47,23 @@ ALTER TABLE user_profiles
   DROP CONSTRAINT IF EXISTS user_profiles_role_check,
   ADD CONSTRAINT user_profiles_role_check CHECK (role IN ('owner', 'admin', 'developer'));
 
+-- Tables made before walkers could be archived
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS archived_at timestamptz;
+
 -- Everyone, in one list: accounts (banned ones left out) and walkers who
 -- haven't signed up (pending). The app reads people through this view.
+-- Archived walkers are in it too, since their names show on past walks; leave
+-- them out (WHERE NOT archived) wherever people can be picked.
 -- (New columns may only be added at the end; for other changes, DROP VIEW
 -- first.)
 CREATE OR REPLACE VIEW walkers AS
   SELECT u.id, u.name, u."createdAt" AS created_at, false AS pending, p.phone, p.color, p.role,
-    p.availability_level, coalesce(p.wants_second_walker, false) AS wants_second_walker
+    p.availability_level, coalesce(p.wants_second_walker, false) AS wants_second_walker, p.archived_at IS NOT NULL AS archived
   FROM neon_auth."user" AS u
   LEFT JOIN user_profiles AS p ON p.user_id = u.id
   WHERE u.banned IS NOT TRUE
   UNION ALL
-  SELECT p.user_id, p.name, p.created_at, true, p.phone, p.color, p.role, p.availability_level, p.wants_second_walker
+  SELECT p.user_id, p.name, p.created_at, true, p.phone, p.color, p.role, p.availability_level, p.wants_second_walker, p.archived_at IS NOT NULL
   FROM user_profiles AS p
   WHERE p.name IS NOT NULL;
 

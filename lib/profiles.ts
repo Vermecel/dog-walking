@@ -13,6 +13,7 @@ export type Profile = {
   // (pending): when they were added.
   since: Date;
   pending: boolean;
+  archived: boolean; // only shown to developers (canRestoreWalkers)
   role: Role;
   wantsSecondWalker: boolean; // needs or would like someone walking with them
 };
@@ -37,7 +38,7 @@ export function isUserId(value: unknown): value is string {
 export async function getProfile(userId: string): Promise<Profile | null> {
   if (!isUserId(userId)) return null;
   const rows = (await sql`
-    SELECT id::text AS id, name, created_at AS since, color, pending, role, wants_second_walker
+    SELECT id::text AS id, name, created_at AS since, color, pending, archived, role, wants_second_walker
     FROM walkers
     WHERE id = ${userId}::uuid
   `) as {
@@ -46,6 +47,7 @@ export async function getProfile(userId: string): Promise<Profile | null> {
     since: Date;
     color: string | null;
     pending: boolean;
+    archived: boolean;
     role: string | null;
     wants_second_walker: boolean;
   }[];
@@ -79,12 +81,13 @@ export async function getUpcomingWalks(userId: string, fromDate: string, limit =
   return rows as UpcomingWalk[];
 }
 
-// Who has each colour, so the colour picker can show who took what
+// Who has each colour, so the colour picker can show who took what. An
+// archived walker's colour is free to take (setUserColor, updateWalker).
 export async function getColorOwners(): Promise<Partial<Record<UserColor, { id: string; name: string }>>> {
   const rows = (await sql`
     SELECT color, id::text AS id, name
     FROM walkers
-    WHERE color IS NOT NULL
+    WHERE color IS NOT NULL AND NOT archived
   `) as { color: UserColor; id: string; name: string }[];
   return Object.fromEntries(rows.map(({ color, id, name }) => [color, { id, name }]));
 }
@@ -93,10 +96,13 @@ export async function getColorOwners(): Promise<Partial<Record<UserColor, { id: 
 // (user_profiles.color is UNIQUE, so two people can never end up sharing one).
 export async function setUserColor(userId: string, color: UserColor): Promise<boolean> {
   try {
-    await sql`
-      INSERT INTO user_profiles (user_id, color) VALUES (${userId}, ${color})
-      ON CONFLICT (user_id) DO UPDATE SET color = EXCLUDED.color
-    `;
+    await sql.transaction([
+      sql`UPDATE user_profiles SET color = NULL WHERE color = ${color} AND archived_at IS NOT NULL`,
+      sql`
+        INSERT INTO user_profiles (user_id, color) VALUES (${userId}, ${color})
+        ON CONFLICT (user_id) DO UPDATE SET color = EXCLUDED.color
+      `,
+    ]);
     return true;
   } catch (error) {
     if (isUniqueViolation(error)) return false;
@@ -150,7 +156,7 @@ export async function getRole(userId: string): Promise<Role> {
 export async function setRole(userId: string, role: Role): Promise<boolean> {
   const rows = await sql`
     INSERT INTO user_profiles (user_id, role)
-    SELECT id, ${role} FROM walkers WHERE id = ${userId}::uuid
+    SELECT id, ${role} FROM walkers WHERE id = ${userId}::uuid AND NOT archived
     ON CONFLICT (user_id) DO UPDATE SET role = EXCLUDED.role
     RETURNING 1
   `;
@@ -172,7 +178,7 @@ export async function getAvailabilityLevel(userId: string): Promise<Availability
 export async function setAvailabilityLevel(userId: string, level: AvailabilityLevel): Promise<boolean> {
   const rows = await sql`
     INSERT INTO user_profiles (user_id, availability_level)
-    SELECT id, ${level} FROM walkers WHERE id = ${userId}::uuid
+    SELECT id, ${level} FROM walkers WHERE id = ${userId}::uuid AND NOT archived
     ON CONFLICT (user_id) DO UPDATE SET availability_level = EXCLUDED.availability_level
     RETURNING 1
   `;
@@ -184,7 +190,7 @@ export async function setAvailabilityLevel(userId: string, level: AvailabilityLe
 export async function setWantsSecondWalker(userId: string, wants: boolean): Promise<boolean> {
   const rows = await sql`
     INSERT INTO user_profiles (user_id, wants_second_walker)
-    SELECT id, ${wants} FROM walkers WHERE id = ${userId}::uuid
+    SELECT id, ${wants} FROM walkers WHERE id = ${userId}::uuid AND NOT archived
     ON CONFLICT (user_id) DO UPDATE SET wants_second_walker = EXCLUDED.wants_second_walker
     RETURNING 1
   `;

@@ -54,7 +54,7 @@ export async function assignWalk(input: AssignWalkInput): Promise<AssignWalkResu
   const role = await getMyRole(session.user.id);
   try {
     if (canReassignWalks(role)) {
-      if ((await setAssignment(date, input.walkTimeId, input.userId, input.secondUserId, note)) === 'unavailable') {
+      if ((await setAssignment(session.user.id, date, input.walkTimeId, input.userId, input.secondUserId, note)) === 'unavailable') {
         return { ok: false, reason: 'unavailable' };
       }
     } else {

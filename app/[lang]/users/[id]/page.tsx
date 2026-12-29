@@ -12,11 +12,12 @@ import { getAvailability, groupIntoPeriods, type UnavailableDate } from '@/lib/a
 import { getAvailabilityLevel, getColorOwners, getEmail, getPhone, getProfile, getUpcomingWalks } from '@/lib/profiles';
 import {
   canAddUnavailability,
+  canArchiveWalkers,
   canChangeRoles,
   canSetAvailabilityLevel,
   canManageWalkers,
   canRemoveUnavailability,
-  canRemoveWalkers,
+  canRestoreWalkers,
   canSeeEmails,
   canSetWantsSecondWalker,
   canSetWeeklyWalks,
@@ -26,10 +27,11 @@ import { getWalkTimes } from '@/lib/walk-times';
 import { getDictionary } from '../../dictionaries';
 import { Availability } from './availability';
 import {
+  ArchiveWalkerForm,
   AvailabilityLevelForm,
   PasswordForm,
   ProfileForm,
-  RemoveWalkerForm,
+  RestoreWalkerForm,
   RoleForm,
   WantsSecondWalkerForm,
 } from './profile-forms';
@@ -38,7 +40,8 @@ import {
 // also see your email address and can edit your details and password; dog
 // owners see everyone's email address. A
 // walker who hasn't signed up yet can't manage themselves: anyone with a role
-// can see their phone number and edit them, and admins can remove them. Admins
+// can see their phone number and edit them, and admins can archive them (from
+// then on only developers see them, and can bring them back). Admins
 // can also change other people's roles (lib/roles.ts). Everyone can see when
 // someone walks every week and when they can't walk; who may change that is
 // in lib/roles.ts too.
@@ -59,8 +62,49 @@ export default function UserPage({ params }: PageProps<'/[lang]/users/[id]'>) {
 async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
   const me = await requireUser(locale);
   const [dictionary, profile, myRoles] = await Promise.all([getDictionary(locale), getProfile(userId), getMyRoles(me.id)]);
-  if (!profile) notFound();
   const myRole = myRoles.current;
+  if (!profile || (profile.archived && !canRestoreWalkers(myRole))) notFound();
+
+  const text = dictionary.profile;
+  const intlLocale = locale === 'nl' ? 'nl-NL' : 'en-GB';
+  const longDate = new Intl.DateTimeFormat(intlLocale, { day: 'numeric', month: 'long', year: 'numeric' });
+
+  const top = (
+    <>
+      <ViewAsBar roles={myRoles} text={dictionary.viewAs} roleNames={dictionary.roles} />
+
+      <div>
+        <Link href={`/${locale}/schedule`} className={smallButton}>
+          ‹ {text.backToSchedule}
+        </Link>
+      </div>
+
+      <header className="flex items-center gap-4">
+        <span
+          aria-hidden
+          className={`flex size-16 shrink-0 items-center justify-center rounded-full text-2xl font-bold ${userFillStyles[profile.color]}`}
+        >
+          {profile.name.trim().charAt(0).toUpperCase()}
+        </span>
+        <div className="min-w-0">
+          <h1 className="text-2xl/9 font-bold break-words">{profile.name}</h1>
+          <p className={`${mutedText} text-sm`}>
+            {(profile.pending ? text.addedOn : text.memberSince).replace('{date}', longDate.format(profile.since))}
+            {profile.archived && ` · ${text.archived}`}
+          </p>
+        </div>
+      </header>
+    </>
+  );
+
+  if (profile.archived) {
+    return (
+      <div className="mx-auto flex max-w-2xl flex-col gap-6">
+        {top}
+        <RestoreWalkerForm locale={locale} walkerId={profile.id} name={profile.name} text={text} errors={dictionary.errors} />
+      </div>
+    );
+  }
 
   const isMe = profile.id === me.id;
   const canEdit = isMe || (profile.pending && canManageWalkers(myRole));
@@ -82,10 +126,7 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
     seesEmail && canSeeEmails(myRoles.actual) ? getEmail(profile.id) : null,
   ]);
 
-  const text = dictionary.profile;
   const phoneNote = isMe ? text.onlyYou : text.visibleToTeam;
-  const intlLocale = locale === 'nl' ? 'nl-NL' : 'en-GB';
-  const longDate = new Intl.DateTimeFormat(intlLocale, { day: 'numeric', month: 'long', year: 'numeric' });
   const walkDate = new Intl.DateTimeFormat(intlLocale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 
   // Monday to Sunday (1 January 2024 was a Monday), and labels for the lists
@@ -108,28 +149,7 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
-      <ViewAsBar roles={myRoles} text={dictionary.viewAs} roleNames={dictionary.roles} />
-
-      <div>
-        <Link href={`/${locale}/schedule`} className={smallButton}>
-          ‹ {text.backToSchedule}
-        </Link>
-      </div>
-
-      <header className="flex items-center gap-4">
-        <span
-          aria-hidden
-          className={`flex size-16 shrink-0 items-center justify-center rounded-full text-2xl font-bold ${userFillStyles[profile.color]}`}
-        >
-          {profile.name.trim().charAt(0).toUpperCase()}
-        </span>
-        <div className="min-w-0">
-          <h1 className="text-2xl/9 font-bold break-words">{profile.name}</h1>
-          <p className={`${mutedText} text-sm`}>
-            {(profile.pending ? text.addedOn : text.memberSince).replace('{date}', longDate.format(profile.since))}
-          </p>
-        </div>
-      </header>
+      {top}
 
       <section className={card} aria-labelledby="details">
         <h2 id="details" className="mb-4 text-lg font-semibold">
@@ -289,8 +309,8 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
             errors={dictionary.errors}
           />
           {isMe && <PasswordForm locale={locale} text={text} errors={dictionary.errors} />}
-          {profile.pending && canRemoveWalkers(myRole) && (
-            <RemoveWalkerForm locale={locale} walkerId={profile.id} name={profile.name} text={text} errors={dictionary.errors} />
+          {profile.pending && canArchiveWalkers(myRole) && (
+            <ArchiveWalkerForm locale={locale} walkerId={profile.id} name={profile.name} text={text} errors={dictionary.errors} />
           )}
         </>
       )}

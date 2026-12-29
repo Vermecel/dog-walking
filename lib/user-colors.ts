@@ -16,7 +16,7 @@ export async function assignMissingUserColors(): Promise<void> {
     uncoloured AS (
       SELECT id, row_number() OVER (ORDER BY created_at, id) AS n
       FROM walkers
-      WHERE color IS NULL
+      WHERE color IS NULL AND NOT archived
     )
     INSERT INTO user_profiles (user_id, color)
     SELECT uncoloured.id, free.color

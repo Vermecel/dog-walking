@@ -12,11 +12,12 @@ import { userColors, type UserColor } from '@/lib/user-color-palette';
 import { availabilityLevels, type AvailabilityLevel } from '@/lib/availability-levels';
 import { roleChoices, roleKey, type Role } from '@/lib/roles';
 import {
+  archiveWalkerAction,
   changeAvailabilityLevel,
   changePassword,
   changeRole,
   changeWantsSecondWalker,
-  removeWalkerAction,
+  restoreWalkerAction,
   updateProfile,
   type ProfileFormState,
 } from './actions';
@@ -305,22 +306,22 @@ export function WantsSecondWalkerForm({ locale, userId, wants, text, errors }: W
   );
 }
 
-type RemoveWalkerFormProps = { locale: Locale; walkerId: string; name: string; text: Text; errors: Errors };
+type WalkerFormProps = { locale: Locale; walkerId: string; name: string; text: Text; errors: Errors };
 
-// Removes a walker who hasn't signed up, with a second click to confirm (a
+// Archives a walker who hasn't signed up, with a second click to confirm (a
 // button rather than a browser confirm() pop-up, which can't be styled)
-export function RemoveWalkerForm({ locale, walkerId, name, text, errors }: RemoveWalkerFormProps) {
-  const [state, formAction, isPending] = useActionState(removeWalkerAction, null);
+export function ArchiveWalkerForm({ locale, walkerId, name, text, errors }: WalkerFormProps) {
+  const [state, formAction, isPending] = useActionState(archiveWalkerAction, null);
   const [isConfirming, setIsConfirming] = useState(false);
 
   return (
     <FormCard
-      id="remove"
-      title={text.removeTitle}
+      id="archive"
+      title={text.archiveTitle}
       action={formAction}
       state={state}
       success=""
-      error={errorText(errors, locale, state, 'walker_remove_failed')}
+      error={errorText(errors, locale, state, 'walker_archive_failed')}
       submit={
         isConfirming ? (
           <>
@@ -328,19 +329,43 @@ export function RemoveWalkerForm({ locale, walkerId, name, text, errors }: Remov
               {text.cancel}
             </button>
             <button type="submit" disabled={isPending} className={smallDangerButton}>
-              {isPending ? text.removing : text.removeConfirm}
+              {isPending ? text.archiving : text.archiveConfirm}
             </button>
           </>
         ) : (
           <button type="button" onClick={() => setIsConfirming(true)} className={smallDangerButton}>
-            {text.remove}
+            {text.archive}
           </button>
         )
       }
     >
       <input type="hidden" name="walkerId" value={walkerId} />
       <input type="hidden" name="lang" value={locale} />
-      <p className="text-sm">{text.removeExplanation.replace('{name}', name)}</p>
+      <p className="text-sm">{text.archiveExplanation.replace('{name}', name)}</p>
+    </FormCard>
+  );
+}
+
+// Brings back an archived walker
+export function RestoreWalkerForm({ locale, walkerId, name, text, errors }: WalkerFormProps) {
+  const [state, formAction, isPending] = useActionState(restoreWalkerAction, null);
+
+  return (
+    <FormCard
+      id="restore"
+      title={text.restoreTitle}
+      action={formAction}
+      state={state}
+      success=""
+      error={errorText(errors, locale, state, 'walker_restore_failed')}
+      submit={
+        <button type="submit" disabled={isPending} className={smallPrimaryButton}>
+          {isPending ? text.restoring : text.restore}
+        </button>
+      }
+    >
+      <input type="hidden" name="walkerId" value={walkerId} />
+      <p className="text-sm">{text.restoreExplanation.replace('{name}', name)}</p>
     </FormCard>
   );
 }

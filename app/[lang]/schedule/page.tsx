@@ -19,7 +19,7 @@ import { getBowelMovements, getDogs } from '@/lib/bowel-movements';
 import { getAssignments, getUnavailable } from '@/lib/walk-assignments';
 import { getScheduleUsers } from '@/lib/users';
 import { getPhone } from '@/lib/profiles';
-import { canManageWalkers, canReassignWalks } from '@/lib/roles';
+import { canManageWalkers, canReassignWalks, canRestoreWalkers, canSeeChangeLog } from '@/lib/roles';
 import { getWalkTimes } from '@/lib/walk-times';
 import { isWeekLayout, WEEK_LAYOUT_COOKIE } from '@/lib/week-layout';
 import { signOut } from '../auth/sign-out/actions';
@@ -77,7 +77,7 @@ async function Schedule({ locale, text, viewAsText, roleNames, searchParams }: S
 
   // The days on screen: one week, or the full weeks covering the month
   const days = view === 'week' ? weekDays(date) : monthWeeks(date).flat();
-  const [walkTimes, assignments, unavailable, users, phone, myRoles, dogs, bowel] = await Promise.all([
+  const [walkTimes, assignments, unavailable, everyone, phone, myRoles, dogs, bowel] = await Promise.all([
     getWalkTimes(),
     getAssignments(days[0], days[days.length - 1]),
     getUnavailable(days[0], days[days.length - 1]),
@@ -88,6 +88,12 @@ async function Schedule({ locale, text, viewAsText, roleNames, searchParams }: S
     getBowelMovements(toISODate(days[0]), toISODate(days[days.length - 1])),
   ]);
   const role = myRoles.current;
+  // Archived walkers aren't listed; the dialog only knows the ones who walked
+  // a walk on screen
+  const users = everyone.filter((user) => !user.archived);
+  const archived = everyone.filter((user) => user.archived);
+  const onScreen = new Set([...assignments.values()].flatMap((walk) => [walk.userId, walk.second?.userId]));
+  const pickerUsers = everyone.filter((user) => !user.archived || onScreen.has(user.id));
   const slotText = { noWalks: text.noWalks, unassigned: text.unassigned, everyWeek: text.everyWeek, secondWanted: text.secondWanted };
   // Only the text the dialog needs is sent to the browser
   const pickerText = pickPickerText(text);
@@ -118,7 +124,12 @@ async function Schedule({ locale, text, viewAsText, roleNames, searchParams }: S
           <h1 className="text-2xl/9 font-bold first-letter:uppercase">{title}</h1>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {canSeeChangeLog(role) && (
+            <Link className={navButton} href={`/${locale}/change-log`}>
+              {text.changeLog}
+            </Link>
+          )}
           <Link className={navButton} href={`/${locale}/users/${me.id}`}>
             {text.myProfile}
           </Link>
@@ -182,7 +193,7 @@ async function Schedule({ locale, text, viewAsText, roleNames, searchParams }: S
       </nav>
 
       <AssignPicker
-        users={users}
+        users={pickerUsers}
         meId={me.id}
         canReassign={canReassignWalks(role)}
         dogs={dogs}
@@ -225,6 +236,24 @@ async function Schedule({ locale, text, viewAsText, roleNames, searchParams }: S
           </Link>
         )}
       </section>
+
+      {/* Developers can open an archived walker's profile to bring them back */}
+      {canRestoreWalkers(role) && archived.length > 0 && (
+        <section aria-labelledby="archived" className="flex flex-wrap items-center gap-2">
+          <h2 id="archived" className={`${mutedText} mr-1 text-sm font-medium`}>
+            {text.archivedWalkers}
+          </h2>
+          {archived.map((user) => (
+            <Link
+              key={user.id}
+              href={`/${locale}/users/${user.id}`}
+              className={`${walkerChip} ${mutedText} outline-dashed outline-gray-300 dark:outline-white/10`}
+            >
+              {user.name}
+            </Link>
+          ))}
+        </section>
+      )}
     </div>
   );
 }

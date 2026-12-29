@@ -23,7 +23,7 @@ export async function addWalker(_prev: AuthFormState, formData: FormData): Promi
   if (!phone) return { error: { code: 'phone_invalid' } };
 
   const result = await createWalker(checkedName.name, phone);
-  if (result === 'phone_taken') return { error: { code: 'phone_taken' } };
+  if (typeof result === 'string') return { error: { code: result } };
 
   redirect(`/${localeFromFormData(formData)}/users/${result.id}`);
 }

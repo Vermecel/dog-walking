@@ -149,8 +149,10 @@ function AssignForm({ slot, users, meId, canReassign, text, onSavingChange, onDo
   const [failed, setFailed] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const firstOptions = canReassign ? users : users.filter((user) => user.id === (joining ? slot.assigneeId : meId));
-  const secondOptions = canReassign ? users.filter((user) => user.id !== userId) : users.filter((user) => user.id === meId);
+  // An archived walker stays on the walk they walked, but can't be picked for others
+  const pickable = users.filter((user) => !user.archived || user.id === slot.assigneeId || user.id === slot.secondId);
+  const firstOptions = canReassign ? pickable : users.filter((user) => user.id === (joining ? slot.assigneeId : meId));
+  const secondOptions = canReassign ? pickable.filter((user) => user.id !== userId) : users.filter((user) => user.id === meId);
   // A second walker walks along with a first one
   const showSecond = canReassign ? userId !== null : joining;
 

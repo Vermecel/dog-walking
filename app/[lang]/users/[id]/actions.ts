@@ -10,15 +10,16 @@ import { localeFromFormData } from '@/lib/i18n';
 import { isAvailabilityLevel } from '@/lib/availability-levels';
 import { isUserId, setAvailabilityLevel, setPhone, setRole, setUserColor, setWantsSecondWalker } from '@/lib/profiles';
 import {
+  canArchiveWalkers,
   canChangeRoles,
   canManageWalkers,
-  canRemoveWalkers,
+  canRestoreWalkers,
   canSetAvailabilityLevel,
   canSetWantsSecondWalker,
   isRole,
 } from '@/lib/roles';
 import { isUserColor } from '@/lib/user-colors';
-import { removeWalker, updateWalker } from '@/lib/walkers';
+import { archiveWalker, restoreWalker, updateWalker } from '@/lib/walkers';
 
 // What the profile forms get back. `code` names an entry in the dictionaries'
 // "errors" section; `message` is Neon Auth's own (English) text, for codes
@@ -28,7 +29,7 @@ export type ProfileFormState = { ok: true; error?: never } | { error: { code: st
 // Accounts: these actions only ever change the signed-in user. Their id comes
 // from the session, never from the form, so nobody can edit someone else.
 // Walkers who haven't signed up (walkerId in the form) can be edited by anyone
-// with a role and removed by admins only (lib/roles.ts). The database
+// with a role and archived by admins only (lib/roles.ts). The database
 // calls only touch rows that are still such walkers, so an account's id in
 // walkerId changes nothing.
 
@@ -98,17 +99,31 @@ export async function changePassword(_prev: ProfileFormState, formData: FormData
   return { ok: true };
 }
 
-export async function removeWalkerAction(_prev: ProfileFormState, formData: FormData): Promise<ProfileFormState> {
+export async function archiveWalkerAction(_prev: ProfileFormState, formData: FormData): Promise<ProfileFormState> {
   const { data: session } = await auth.getSession();
   if (!session?.user) return { error: { code: 'not_signed_in' } };
 
-  if (!canRemoveWalkers(await getMyRole(session.user.id))) return { error: { code: 'forbidden' } };
+  if (!canArchiveWalkers(await getMyRole(session.user.id))) return { error: { code: 'forbidden' } };
 
   const walkerId = formData.get('walkerId');
-  if (!isUserId(walkerId) || !(await removeWalker(walkerId))) {
+  if (!isUserId(walkerId) || !(await archiveWalker(session.user.id, walkerId))) {
     return { error: { code: 'walker_not_found' } };
   }
   redirect(`/${localeFromFormData(formData)}/schedule`);
+}
+
+// Brings back an archived walker (developers only)
+export async function restoreWalkerAction(_prev: ProfileFormState, formData: FormData): Promise<ProfileFormState> {
+  const { data: session } = await auth.getSession();
+  if (!session?.user) return { error: { code: 'not_signed_in' } };
+  if (!canRestoreWalkers(await getMyRole(session.user.id))) return { error: { code: 'forbidden' } };
+
+  const walkerId = formData.get('walkerId');
+  if (!isUserId(walkerId) || !(await restoreWalker(walkerId))) {
+    return { error: { code: 'walker_not_found' } };
+  }
+  refresh(); // the profile then shows everything again
+  return { ok: true };
 }
 
 // Changes someone else's role. Admins only, and never your own role, so the
