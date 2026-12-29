@@ -9,6 +9,11 @@ export type WeeklyWalk = WeeklySlot & { partner: string | null }; // the other w
 export type UnavailabilityRule = WeeklySlot & { id: number };
 export type UnavailableDate = { date: string; walkTimeId: number; time: string };
 
+// One end of a period: a walk time on a date
+export type PeriodEnd = { date: string; walkTimeId: number };
+// The longest period that can be added at once, in days
+export const MAX_PERIOD_DAYS = 366;
+
 export type Availability = {
   weeklyWalks: WeeklyWalk[];
   weeklyUnavailable: UnavailabilityRule[];
@@ -48,6 +53,23 @@ export async function getAvailability(userId: string, fromDate: string): Promise
     weeklyUnavailable: weeklyUnavailable as UnavailabilityRule[],
     unavailableDates: unavailableDates as UnavailableDate[],
   };
+}
+
+// Joins unavailable dates into periods: runs in which every walk is one they
+// can't do, however they were entered. Both lists must be in time order.
+export function groupIntoPeriods(dates: UnavailableDate[], walkTimes: { id: number }[]): UnavailableDate[][] {
+  // Numbers every walk in order, so the walk after one has the next number
+  const place = new Map(walkTimes.map((walk, index) => [walk.id, index]));
+  const number = (slot: UnavailableDate) =>
+    (Date.parse(slot.date) / (24 * 60 * 60 * 1000)) * walkTimes.length + place.get(slot.walkTimeId)!;
+
+  const periods: UnavailableDate[][] = [];
+  for (const slot of dates) {
+    const current = periods.at(-1);
+    if (current && number(slot) === number(current.at(-1)!) + 1) current.push(slot);
+    else periods.push([slot]);
+  }
+  return periods;
 }
 
 // 1. Weekly walks
@@ -144,9 +166,22 @@ export async function removeWeeklyUnavailability(userId: string, ruleId: number)
 
 // 3. Can't walk on a date
 
-// Adds the dates, and takes the person off clashing walks they were assigned
-// to (a second walker takes such a walk over; otherwise it's open). Returns
-// how many.
+// Takes the person off the walks they were assigned to from first to last
+// that they can't walk now (a second walker takes such a walk over; otherwise
+// it's open). Run it right after adding to unavailable_dates.
+const releaseUnavailableWalks = (userId: string, first: string, last: string) => sql`
+  UPDATE walk_assignments AS a SET
+    user_id = CASE WHEN a.user_id = ${userId}::uuid THEN a.second_user_id ELSE a.user_id END,
+    note = CASE WHEN a.user_id = ${userId}::uuid AND a.second_user_id IS NULL THEN NULL ELSE a.note END,
+    second_user_id = NULL
+  FROM unavailable_dates AS u
+  WHERE u.user_id = ${userId}::uuid AND u.walk_date = a.walk_date AND u.walk_time_id = a.walk_time_id
+    AND (a.user_id = ${userId}::uuid OR a.second_user_id = ${userId}::uuid)
+    AND a.walk_date BETWEEN ${first}::date AND ${last}::date
+  RETURNING 1
+`;
+
+// Adds walk times on one date. Returns how many walks they were taken off.
 export async function addUnavailableDate(userId: string, date: string, walkTimeIds: number[]): Promise<number> {
   await ensureProfile(userId);
   const [, released] = await sql.transaction([
@@ -155,23 +190,37 @@ export async function addUnavailableDate(userId: string, date: string, walkTimeI
       SELECT ${userId}::uuid, ${date}::date, id FROM unnest(${walkTimeIds}::int[]) AS id
       ON CONFLICT DO NOTHING
     `,
-    sql`
-      UPDATE walk_assignments SET
-        user_id = CASE WHEN user_id = ${userId}::uuid THEN second_user_id ELSE user_id END,
-        note = CASE WHEN user_id = ${userId}::uuid AND second_user_id IS NULL THEN NULL ELSE note END,
-        second_user_id = NULL
-      WHERE (user_id = ${userId}::uuid OR second_user_id = ${userId}::uuid) AND walk_date = ${date}::date AND walk_time_id = ANY(${walkTimeIds}::int[])
-      RETURNING 1
-    `,
+    releaseUnavailableWalks(userId, date, date),
   ]);
   return released.length;
 }
 
-export async function removeUnavailableDate(userId: string, date: string, walkTimeId: number): Promise<boolean> {
-  const rows = await sql`
-    DELETE FROM unavailable_dates
-    WHERE user_id = ${userId}::uuid AND walk_date = ${date}::date AND walk_time_id = ${walkTimeId}
-    RETURNING 1
+// Adds every walk from first to last (both included), e.g. a vacation.
+// Returns how many walks they were taken off.
+export async function addUnavailablePeriod(userId: string, first: PeriodEnd, last: PeriodEnd): Promise<number> {
+  await ensureProfile(userId);
+  const [, released] = await sql.transaction([
+    sql`
+      INSERT INTO unavailable_dates (user_id, walk_date, walk_time_id)
+      SELECT ${userId}::uuid, g.day::date, t.id
+      FROM generate_series(${first.date}::date, ${last.date}::date, interval '1 day') AS g (day)
+      CROSS JOIN walk_times AS t
+      WHERE (g.day::date, t.walk_time) >= (${first.date}::date, (SELECT walk_time FROM walk_times WHERE id = ${first.walkTimeId}))
+        AND (g.day::date, t.walk_time) <= (${last.date}::date, (SELECT walk_time FROM walk_times WHERE id = ${last.walkTimeId}))
+      ON CONFLICT DO NOTHING
+    `,
+    releaseUnavailableWalks(userId, first.date, last.date),
+  ]);
+  return released.length;
+}
+
+// Removes every walk from first to last (both included); the same one twice
+// removes just that one
+export async function removeUnavailablePeriod(userId: string, first: PeriodEnd, last: PeriodEnd): Promise<void> {
+  await sql`
+    DELETE FROM unavailable_dates AS u USING walk_times AS t
+    WHERE t.id = u.walk_time_id AND u.user_id = ${userId}::uuid
+      AND (u.walk_date, t.walk_time) >= (${first.date}::date, (SELECT walk_time FROM walk_times WHERE id = ${first.walkTimeId}))
+      AND (u.walk_date, t.walk_time) <= (${last.date}::date, (SELECT walk_time FROM walk_times WHERE id = ${last.walkTimeId}))
   `;
-  return rows.length > 0;
 }

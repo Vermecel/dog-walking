@@ -8,7 +8,7 @@ import { getMyRoles } from '@/lib/auth/my-role';
 import { requireUser } from '@/lib/auth/require-user';
 import { parseDate, toISODate, today } from '@/lib/calendar';
 import { hasLocale, type Locale } from '@/lib/i18n';
-import { getAvailability } from '@/lib/availability';
+import { getAvailability, groupIntoPeriods, type UnavailableDate } from '@/lib/availability';
 import { getAvailabilityLevel, getColorOwners, getEmail, getPhone, getProfile, getUpcomingWalks } from '@/lib/profiles';
 import {
   canAddUnavailability,
@@ -92,6 +92,19 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
   const weekdayFormat = new Intl.DateTimeFormat(intlLocale, { weekday: 'long', timeZone: 'UTC' });
   const weekdayNames = Array.from({ length: 7 }, (_, i) => weekdayFormat.format(new Date(Date.UTC(2024, 0, 1 + i))));
   const weeklyLabel = (slot: { weekday: number; time: string }) => `${weekdayNames[slot.weekday - 1]} · ${slot.time}`;
+
+  // "Monday 4 January · 09:00", or for more than one walk in a row
+  // "Monday 4 January · all day", "Monday 4 January – Sunday 10 January";
+  // with times where it doesn't start or end with the day
+  const slotLabel = (slot: UnavailableDate) => `${walkDate.format(parseDate(slot.date)!)} · ${slot.time}`;
+  const periodLabel = (slots: UnavailableDate[]) => {
+    const [first, last] = [slots[0], slots[slots.length - 1]];
+    if (slots.length === 1) return slotLabel(first);
+    const wholeDays = first.walkTimeId === walkTimes[0].id && last.walkTimeId === walkTimes[walkTimes.length - 1].id;
+    const day = (slot: UnavailableDate) => walkDate.format(parseDate(slot.date)!);
+    if (first.date === last.date) return wholeDays ? `${day(first)} · ${dictionary.availability.allDay}` : `${slotLabel(first)} – ${last.time}`;
+    return wholeDays ? `${day(first)} – ${day(last)}` : `${slotLabel(first)} – ${slotLabel(last)}`;
+  };
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
@@ -221,9 +234,9 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
           ...rule,
           label: weeklyLabel(rule),
         }))}
-        unavailableDates={availability.unavailableDates.map((item) => ({
-          ...item,
-          label: `${walkDate.format(parseDate(item.date)!)} · ${item.time}`,
+        unavailablePeriods={groupIntoPeriods(availability.unavailableDates, walkTimes).map((slots) => ({
+          label: periodLabel(slots),
+          slots: slots.map((slot) => ({ ...slot, label: slotLabel(slot) })),
         }))}
         can={{
           weekly: canSetWeeklyWalks(myRole),

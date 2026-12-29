@@ -3,15 +3,18 @@
 import { refresh } from 'next/cache';
 import {
   addUnavailableDate,
+  addUnavailablePeriod,
   addWeeklyUnavailability,
   addWeeklyWalks,
-  removeUnavailableDate,
+  MAX_PERIOD_DAYS,
+  removeUnavailablePeriod,
   removeWeeklyUnavailability,
   removeWeeklyWalk,
+  type PeriodEnd,
 } from '@/lib/availability';
 import { getMyRole } from '@/lib/auth/my-role';
 import { auth } from '@/lib/auth/server';
-import { parseDate, toISODate, today } from '@/lib/calendar';
+import { addDays, parseDate, toISODate, today } from '@/lib/calendar';
 import { getProfile, isUserId } from '@/lib/profiles';
 import { canAddUnavailability, canRemoveUnavailability, canSetWeeklyWalks, type Role } from '@/lib/roles';
 import { getWalkTimes } from '@/lib/walk-times';
@@ -116,11 +119,41 @@ export async function addUnavailableDateAction(input: { userId: string; date: st
   });
 }
 
-export async function removeUnavailableDateAction(input: { userId: string; date: string; walkTimeId: number }) {
+type PeriodInput = { userId: string; first: PeriodEnd; last: PeriodEnd };
+
+// Every walk from first to last, both included (e.g. a vacation)
+export async function addUnavailablePeriodAction(input: PeriodInput) {
+  return withPermission(input.userId, 'add', async (userId) => {
+    const first = upcomingDate(input.first?.date);
+    const last = upcomingDate(input.last?.date);
+    if (!first || !last) return { ok: false, code: 'date_in_past' };
+
+    const order = (await getWalkTimes()).map((walk) => walk.id); // earliest first
+    const from = order.indexOf(input.first.walkTimeId);
+    const until = order.indexOf(input.last.walkTimeId);
+    if (from < 0 || until < 0) return invalid;
+    if (last < first || (toISODate(last) === toISODate(first) && until < from)) return { ok: false, code: 'period_order' };
+    if (last >= addDays(first, MAX_PERIOD_DAYS)) return { ok: false, code: 'period_too_long' };
+
+    const released = await addUnavailablePeriod(
+      userId,
+      { date: toISODate(first), walkTimeId: order[from] },
+      { date: toISODate(last), walkTimeId: order[until] },
+    );
+    return { ok: true, released };
+  });
+}
+
+// The same walk as first and last removes just that one
+export async function removeUnavailablePeriodAction(input: PeriodInput) {
   return withPermission(input.userId, 'remove', async (userId) => {
-    const date = typeof input.date === 'string' ? parseDate(input.date) : null;
-    if (!date || !Number.isInteger(input.walkTimeId)) return invalid;
-    await removeUnavailableDate(userId, toISODate(date), input.walkTimeId);
+    const ends = [input.first, input.last].map((end) => {
+      const date = typeof end?.date === 'string' ? parseDate(end.date) : null;
+      return date && Number.isInteger(end.walkTimeId) ? { date: toISODate(date), walkTimeId: end.walkTimeId } : null;
+    });
+    const [first, last] = ends;
+    if (!first || !last) return invalid;
+    await removeUnavailablePeriod(userId, first, last);
     return { ok: true };
   });
 }
