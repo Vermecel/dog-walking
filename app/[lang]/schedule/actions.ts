@@ -2,10 +2,11 @@
 
 import { refresh } from 'next/cache';
 import { cookies } from 'next/headers';
+import { getMyRole } from '@/lib/auth/my-role';
 import { auth } from '@/lib/auth/server';
 import { parseDate, toISODate, today } from '@/lib/calendar';
 import { cleanNote, NOTE_MAX_LENGTH } from '@/lib/notes';
-import { getRole, isUserId } from '@/lib/profiles';
+import { isUserId } from '@/lib/profiles';
 import { canReassignWalks, canRecordBowelMovements } from '@/lib/roles';
 import { isBowelKind, noBowelCounts, type BowelCounts, type BowelKind } from '@/lib/bowel-kinds';
 import { clearBowelMovements, pressBowelMovement, walksSlot } from '@/lib/bowel-movements';
@@ -50,7 +51,7 @@ export async function assignWalk(input: AssignWalkInput): Promise<AssignWalkResu
     return { ok: false, reason: 'invalid' };
   }
 
-  const role = await getRole(session.user.id);
+  const role = await getMyRole(session.user.id);
   try {
     if (canReassignWalks(role)) {
       if ((await setAssignment(date, input.walkTimeId, input.userId, input.secondUserId, note)) === 'unavailable') {
@@ -104,7 +105,7 @@ async function withBowelPermission(
   if (date > today()) return { ok: false, reason: 'too_early' };
 
   const day = toISODate(date);
-  const [role, walksIt] = await Promise.all([getRole(session.user.id), walksSlot(session.user.id, day, input.walkTimeId)]);
+  const [role, walksIt] = await Promise.all([getMyRole(session.user.id), walksSlot(session.user.id, day, input.walkTimeId)]);
   if (!canRecordBowelMovements(role, walksIt)) return { ok: false, reason: 'forbidden' };
 
   try {

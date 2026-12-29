@@ -2,12 +2,13 @@
 
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { getMyRole } from '@/lib/auth/my-role';
 import { auth } from '@/lib/auth/server';
 import { validName } from '@/lib/names';
 import { cleanPhone } from '@/lib/phone';
 import { localeFromFormData } from '@/lib/i18n';
 import { isAvailabilityLevel } from '@/lib/availability-levels';
-import { getRole, isUserId, setAvailabilityLevel, setPhone, setRole, setUserColor, setWantsSecondWalker } from '@/lib/profiles';
+import { isUserId, setAvailabilityLevel, setPhone, setRole, setUserColor, setWantsSecondWalker } from '@/lib/profiles';
 import {
   canChangeRoles,
   canManageWalkers,
@@ -48,7 +49,7 @@ export async function updateProfile(_prev: ProfileFormState, formData: FormData)
   const walkerId = formData.get('walkerId');
   if (walkerId !== null) {
     if (!isUserId(walkerId)) return { error: { code: 'walker_not_found' } };
-    if (!canManageWalkers(await getRole(user.id))) return { error: { code: 'forbidden' } };
+    if (!canManageWalkers(await getMyRole(user.id))) return { error: { code: 'forbidden' } };
     const result = await updateWalker(walkerId, { name, phone, color });
     refresh();
     return result === 'ok' ? { ok: true } : { error: { code: result } };
@@ -101,7 +102,7 @@ export async function removeWalkerAction(_prev: ProfileFormState, formData: Form
   const { data: session } = await auth.getSession();
   if (!session?.user) return { error: { code: 'not_signed_in' } };
 
-  if (!canRemoveWalkers(await getRole(session.user.id))) return { error: { code: 'forbidden' } };
+  if (!canRemoveWalkers(await getMyRole(session.user.id))) return { error: { code: 'forbidden' } };
 
   const walkerId = formData.get('walkerId');
   if (!isUserId(walkerId) || !(await removeWalker(walkerId))) {
@@ -115,7 +116,7 @@ export async function removeWalkerAction(_prev: ProfileFormState, formData: Form
 export async function changeRole(_prev: ProfileFormState, formData: FormData): Promise<ProfileFormState> {
   const { data: session } = await auth.getSession();
   if (!session?.user) return { error: { code: 'not_signed_in' } };
-  if (!canChangeRoles(await getRole(session.user.id))) return { error: { code: 'forbidden' } };
+  if (!canChangeRoles(await getMyRole(session.user.id))) return { error: { code: 'forbidden' } };
 
   const userId = formData.get('userId');
   const rawRole = formData.get('role');
@@ -132,7 +133,7 @@ export async function changeRole(_prev: ProfileFormState, formData: FormData): P
 export async function changeAvailabilityLevel(_prev: ProfileFormState, formData: FormData): Promise<ProfileFormState> {
   const { data: session } = await auth.getSession();
   if (!session?.user) return { error: { code: 'not_signed_in' } };
-  if (!canSetAvailabilityLevel(await getRole(session.user.id))) return { error: { code: 'forbidden' } };
+  if (!canSetAvailabilityLevel(await getMyRole(session.user.id))) return { error: { code: 'forbidden' } };
 
   const userId = formData.get('userId');
   const level = Number(formData.get('level'));
@@ -152,7 +153,7 @@ export async function changeWantsSecondWalker(_prev: ProfileFormState, formData:
   const userId = formData.get('userId');
   if (!isUserId(userId)) return { error: { code: 'walker_not_found' } };
   const isSelf = userId === session.user.id;
-  if (!canSetWantsSecondWalker(await getRole(session.user.id), isSelf)) return { error: { code: 'forbidden' } };
+  if (!canSetWantsSecondWalker(await getMyRole(session.user.id), isSelf)) return { error: { code: 'forbidden' } };
 
   // A checkbox: sent as "on" when ticked, missing when not
   const wants = formData.get('wants') === 'on';

@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, useTransition, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from 'react';
 import { bowelKey, type BowelCounts } from '@/lib/bowel-kinds';
 import { smallButton, smallPrimaryButton } from '@/app/ui/styles';
 import { NOTE_MAX_LENGTH } from '@/lib/notes';
@@ -57,6 +57,15 @@ export function AssignPicker({ users, meId, canReassign, dogs, bowel, today, tex
   useEffect(() => {
     if (slot && !dialog.current?.open) dialog.current?.showModal();
   }, [slot]);
+
+  // Close it when the page is left (e.g. with the browser's Back button).
+  // Next.js keeps the page alive but hidden, and a dialog left open comes back
+  // as an ordinary block below the calendar: still "open", so clicking a walk
+  // would no longer show it.
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    return () => element?.close();
+  }, []);
 
   return (
     <OpenPicker value={{ open, canReassign, meId }}>

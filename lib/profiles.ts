@@ -4,7 +4,7 @@ import { isRole, type Role } from './roles';
 import { userColorOrFallback, type UserColor } from './user-colors';
 
 // What anyone signed in may see about a user. The email address is left out
-// on purpose: only its owner sees it, and that comes from their own session.
+// on purpose: only the person themselves and dog owners see it (getEmail).
 export type Profile = {
   id: string;
   name: string;
@@ -104,6 +104,14 @@ export async function setUserColor(userId: string, color: UserColor): Promise<bo
   }
 }
 
+// An account's email address, or null for a walker who hasn't signed up.
+// Private: only call this for someone who may see it (canSeeEmails in
+// lib/roles.ts), going by their actual role.
+export async function getEmail(userId: string): Promise<string | null> {
+  const rows = (await sql`SELECT email FROM neon_auth."user" WHERE id = ${userId}::uuid`) as { email: string }[];
+  return rows[0]?.email ?? null;
+}
+
 // The phone number (stored form, see lib/phone.ts), or null if there's none
 // yet. Private: only call this for the signed-in user themselves, or for a
 // walker who hasn't signed up (whom everyone signed in may manage).
@@ -128,7 +136,8 @@ export async function setPhone(userId: string, phone: string): Promise<boolean> 
   }
 }
 
-// Someone's role (null: a walker, the default). See lib/roles.ts.
+// Someone's role (null: a walker, the default). See lib/roles.ts. For what
+// the signed-in user may do, use getMyRole (lib/auth/my-role.ts) instead.
 export async function getRole(userId: string): Promise<Role> {
   const rows = (await sql`SELECT role FROM user_profiles WHERE user_id = ${userId}::uuid`) as { role: string | null }[];
   const role = rows[0]?.role ?? null;

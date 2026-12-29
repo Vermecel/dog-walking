@@ -23,9 +23,10 @@ CREATE TABLE IF NOT EXISTS user_profiles (
   -- two people share one. Empty only if every palette colour is taken.
   color      text UNIQUE,
   -- What they may do (see lib/roles.ts): NULL is the default, a walker;
-  -- 'owner' is a dog owner; 'admin' can do the most. Separate from
+  -- 'owner' is a dog owner; 'admin' can do more; 'developer' is
+  -- an admin who can also view the app as another role. Separate from
   -- neon_auth."user".role, which belongs to Neon Auth's admin plugin.
-  role       text CHECK (role IN ('admin', 'owner')),
+  role       text CHECK (role IN ('owner', 'admin', 'developer')),
   -- How available they are, set by admins (see lib/availability-levels.ts):
   -- 0 emergencies only, 1 their weekly walks only, 2 extra walks now and
   -- then, 3 flexible, 4 actively seeking walks. NULL: not set yet.
@@ -36,6 +37,11 @@ CREATE TABLE IF NOT EXISTS user_profiles (
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT user_profiles_walker_has_phone CHECK (name IS NULL OR phone IS NOT NULL)
 );
+
+-- Tables made before the developer role existed: allow it
+ALTER TABLE user_profiles
+  DROP CONSTRAINT IF EXISTS user_profiles_role_check,
+  ADD CONSTRAINT user_profiles_role_check CHECK (role IN ('owner', 'admin', 'developer'));
 
 -- Everyone, in one list: accounts (banned ones left out) and walkers who
 -- haven't signed up (pending). The app reads people through this view.
@@ -57,7 +63,7 @@ CREATE OR REPLACE VIEW walkers AS
 -- Add a walker who hasn't signed up (the app does this at /walkers/new):
 --   INSERT INTO user_profiles (name, phone) VALUES ('Helga', '0612345678');
 --
--- Give someone a role ('admin' or 'owner'; NULL makes them a walker again):
+-- Give someone a role ('owner', 'admin' or 'developer'; NULL makes them a walker again):
 --   UPDATE user_profiles SET role = 'admin'
 --   WHERE user_id = (SELECT id FROM walkers WHERE name = 'Helga');
 --

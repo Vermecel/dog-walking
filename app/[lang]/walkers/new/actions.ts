@@ -2,11 +2,11 @@
 
 import { redirect } from 'next/navigation';
 import type { AuthFormState } from '@/app/ui/auth-form';
+import { getMyRole } from '@/lib/auth/my-role';
 import { auth } from '@/lib/auth/server';
 import { localeFromFormData } from '@/lib/i18n';
 import { validName } from '@/lib/names';
 import { cleanPhone } from '@/lib/phone';
-import { getRole } from '@/lib/profiles';
 import { canManageWalkers } from '@/lib/roles';
 import { createWalker } from '@/lib/walkers';
 
@@ -14,7 +14,7 @@ import { createWalker } from '@/lib/walkers';
 export async function addWalker(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const { data: session } = await auth.getSession();
   if (!session?.user) return { error: { code: 'not_signed_in' } };
-  if (!canManageWalkers(await getRole(session.user.id))) return { error: { code: 'forbidden' } };
+  if (!canManageWalkers(await getMyRole(session.user.id))) return { error: { code: 'forbidden' } };
 
   const checkedName = validName(formData.get('name'));
   if ('error' in checkedName) return { error: { code: checkedName.error } };

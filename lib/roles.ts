@@ -8,24 +8,37 @@
 // - 'owner', a dog owner: can also add and edit walkers who haven't signed
 //   up, assign any walk to anyone, set weekly walks, and say when someone
 //   else can't walk or wants a second walker.
-// - 'admin': can do all of that, and also remove walkers, change other
-//   people's roles, remove someone else's unavailability, and see and set
-//   how available everyone is.
+//   They're the only ones who see other people's email addresses.
+// - 'admin': can do all of that except see email addresses, and also remove
+//   walkers, change other people's roles, remove someone else's
+//   unavailability, and see and set how available everyone is.
+// - 'developer': the same as an admin, and can also view the app as if they
+//   had another role (lib/auth/my-role.ts).
 //
 // Stored in user_profiles.role (see db/user_profiles.sql).
 
-export const roles = ['owner', 'admin'] as const;
+export const roles = ['owner', 'admin', 'developer'] as const;
 export type Role = (typeof roles)[number] | null;
 
 export function isRole(value: unknown): value is Role {
   return value === null || (roles as readonly unknown[]).includes(value);
 }
 
+// Developers may do everything admins may
+const isAdmin = (role: Role) => role === 'admin' || role === 'developer';
+
+// See other people's email addresses: dog owners only, not admins
+export const canSeeEmails = (role: Role) => role === 'owner';
+
+// View the app as if you had another role. Ask this about someone's actual
+// role, never the one they're viewing as.
+export const canViewAsRole = (role: Role) => role === 'developer';
+
 // Add walkers who haven't signed up, and edit them
 export const canManageWalkers = (role: Role) => role !== null;
 
 // Remove walkers who haven't signed up (and with them, their walks)
-export const canRemoveWalkers = (role: Role) => role === 'admin';
+export const canRemoveWalkers = (role: Role) => isAdmin(role);
 
 // Assign any walk to anyone, change or remove assignments. Without a role you
 // can only take an unassigned walk yourself.
@@ -38,7 +51,7 @@ export const canSetWeeklyWalks = (role: Role) => role !== null;
 export const canAddUnavailability = (role: Role, isSelf: boolean) => isSelf || role !== null;
 
 // Remove someone's unavailability. Always allowed for yourself.
-export const canRemoveUnavailability = (role: Role, isSelf: boolean) => isSelf || role === 'admin';
+export const canRemoveUnavailability = (role: Role, isSelf: boolean) => isSelf || isAdmin(role);
 
 // Say whether someone needs or would like a second walker on their walks.
 // Always allowed for yourself.
@@ -46,11 +59,11 @@ export const canSetWantsSecondWalker = (role: Role, isSelf: boolean) => isSelf |
 
 // Change someone else's role (never your own, so the last admin can't lock
 // everyone out by accident)
-export const canChangeRoles = (role: Role) => role === 'admin';
+export const canChangeRoles = (role: Role) => isAdmin(role);
 
 // See and set how available someone is (lib/availability-levels.ts),
 // including your own
-export const canSetAvailabilityLevel = (role: Role) => role === 'admin';
+export const canSetAvailabilityLevel = (role: Role) => isAdmin(role);
 
 // Enter the dogs' bowel movements on a walk: anyone who walks it, and anyone
 // with a role on any walk. Only from the day of the walk on (checked apart).
@@ -58,5 +71,13 @@ export const canRecordBowelMovements = (role: Role, walksIt: boolean) => walksIt
 
 // The choices in the role picker, lowest first, and the dictionary key for
 // each ("walker" for null)
-export const roleChoices: readonly Role[] = [null, 'owner', 'admin'];
+export const roleChoices: readonly Role[] = [null, 'owner', 'admin', 'developer'];
 export const roleKey = (role: Role) => role ?? 'walker';
+
+// The roles a developer can view the app as, by dictionary key
+export const viewAsChoices = ['walker', 'owner', 'admin'] as const;
+export type ViewAs = (typeof viewAsChoices)[number];
+
+export function isViewAs(value: unknown): value is ViewAs {
+  return (viewAsChoices as readonly unknown[]).includes(value);
+}

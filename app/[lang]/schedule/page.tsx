@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { getMyRoles } from '@/lib/auth/my-role';
 import { requireUser } from '@/lib/auth/require-user';
 import {
   addDays,
@@ -17,7 +18,7 @@ import type { Locale } from '@/lib/i18n';
 import { getBowelMovements, getDogs } from '@/lib/bowel-movements';
 import { getAssignments, getUnavailable } from '@/lib/walk-assignments';
 import { getScheduleUsers } from '@/lib/users';
-import { getPhone, getRole } from '@/lib/profiles';
+import { getPhone } from '@/lib/profiles';
 import { canManageWalkers, canReassignWalks } from '@/lib/roles';
 import { getWalkTimes } from '@/lib/walk-times';
 import { isWeekLayout, WEEK_LAYOUT_COOKIE } from '@/lib/week-layout';
@@ -25,6 +26,7 @@ import { signOut } from '../auth/sign-out/actions';
 import { getDictionary, localeFromParams, type Dictionary } from '../dictionaries';
 import { mutedText, page, segment, segmentGroup, smallButton as navButton } from '@/app/ui/styles';
 import { userSwatchStyles } from '@/app/ui/user-color-styles';
+import { ViewAsBar } from '@/app/ui/view-as/view-as-bar';
 import { AssignPicker } from './assign';
 import { pickPickerText } from './picker-text';
 import { LayoutToggle } from './layout-toggle';
@@ -39,14 +41,14 @@ type SearchParams = Record<string, string | string[] | undefined>;
 
 export default async function SchedulePage({ params, searchParams }: PageProps<'/[lang]/schedule'>) {
   const locale = await localeFromParams(params);
-  const { schedule } = await getDictionary(locale);
+  const { schedule, viewAs, roles } = await getDictionary(locale);
 
   return (
     <div className={page}>
       {/* The session, the URL's view/date and the walk times are only known
           per request, so everything below renders at request time */}
       <Suspense fallback={<p className={`${mutedText} text-center`}>{schedule.loading}</p>}>
-        <Schedule locale={locale} text={schedule} searchParams={searchParams} />
+        <Schedule locale={locale} text={schedule} viewAsText={viewAs} roleNames={roles} searchParams={searchParams} />
       </Suspense>
     </div>
   );
@@ -55,10 +57,12 @@ export default async function SchedulePage({ params, searchParams }: PageProps<'
 type ScheduleProps = {
   locale: Locale;
   text: Dictionary['schedule'];
+  viewAsText: Dictionary['viewAs'];
+  roleNames: Dictionary['roles'];
   searchParams: Promise<SearchParams>;
 };
 
-async function Schedule({ locale, text, searchParams }: ScheduleProps) {
+async function Schedule({ locale, text, viewAsText, roleNames, searchParams }: ScheduleProps) {
   const me = await requireUser(locale);
 
   // ?view=week|month&date=YYYY-MM-DD; anything else falls back to this week
@@ -73,16 +77,17 @@ async function Schedule({ locale, text, searchParams }: ScheduleProps) {
 
   // The days on screen: one week, or the full weeks covering the month
   const days = view === 'week' ? weekDays(date) : monthWeeks(date).flat();
-  const [walkTimes, assignments, unavailable, users, phone, role, dogs, bowel] = await Promise.all([
+  const [walkTimes, assignments, unavailable, users, phone, myRoles, dogs, bowel] = await Promise.all([
     getWalkTimes(),
     getAssignments(days[0], days[days.length - 1]),
     getUnavailable(days[0], days[days.length - 1]),
     getScheduleUsers(),
     getPhone(me.id),
-    getRole(me.id),
+    getMyRoles(me.id),
     getDogs(),
     getBowelMovements(toISODate(days[0]), toISODate(days[days.length - 1])),
   ]);
+  const role = myRoles.current;
   const slotText = { noWalks: text.noWalks, unassigned: text.unassigned, everyWeek: text.everyWeek, secondWanted: text.secondWanted };
   // Only the text the dialog needs is sent to the browser
   const pickerText = pickPickerText(text);
@@ -105,6 +110,8 @@ async function Schedule({ locale, text, searchParams }: ScheduleProps) {
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
+      <ViewAsBar roles={myRoles} text={viewAsText} roleNames={roleNames} />
+
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className={`${mutedText} text-sm font-medium`}>{text.title}</p>

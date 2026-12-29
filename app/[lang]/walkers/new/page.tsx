@@ -2,9 +2,9 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
 import { mutedText, smallButton } from '@/app/ui/styles';
+import { getMyRole } from '@/lib/auth/my-role';
 import { requireUser } from '@/lib/auth/require-user';
 import type { Locale } from '@/lib/i18n';
-import { getRole } from '@/lib/profiles';
 import { canManageWalkers } from '@/lib/roles';
 import { getDictionary, localeFromParams } from '../../dictionaries';
 import { AddWalkerForm } from './add-walker-form';
@@ -33,6 +33,6 @@ export default async function NewWalkerPage({ params }: PageProps<'/[lang]/walke
 // the schedule (the action checks this too)
 async function CanManageWalkers({ locale, children }: { locale: Locale; children: ReactNode }) {
   const me = await requireUser(locale);
-  if (!canManageWalkers(await getRole(me.id))) redirect(`/${locale}/schedule`);
+  if (!canManageWalkers(await getMyRole(me.id))) redirect(`/${locale}/schedule`);
   return children;
 }

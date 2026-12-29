@@ -3,11 +3,13 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { card, mutedText, page, smallButton } from '@/app/ui/styles';
 import { userFillStyles, userSwatchStyles } from '@/app/ui/user-color-styles';
+import { ViewAsBar } from '@/app/ui/view-as/view-as-bar';
+import { getMyRoles } from '@/lib/auth/my-role';
 import { requireUser } from '@/lib/auth/require-user';
 import { parseDate, toISODate, today } from '@/lib/calendar';
 import { hasLocale, type Locale } from '@/lib/i18n';
 import { getAvailability } from '@/lib/availability';
-import { getAvailabilityLevel, getColorOwners, getPhone, getProfile, getRole, getUpcomingWalks } from '@/lib/profiles';
+import { getAvailabilityLevel, getColorOwners, getEmail, getPhone, getProfile, getUpcomingWalks } from '@/lib/profiles';
 import {
   canAddUnavailability,
   canChangeRoles,
@@ -15,6 +17,7 @@ import {
   canManageWalkers,
   canRemoveUnavailability,
   canRemoveWalkers,
+  canSeeEmails,
   canSetWantsSecondWalker,
   canSetWeeklyWalks,
   roleKey,
@@ -32,7 +35,8 @@ import {
 } from './profile-forms';
 
 // /[lang]/users/[id]: anyone signed in can view a profile; on your own you
-// also see your email address and can edit your details and password. A
+// also see your email address and can edit your details and password; dog
+// owners see everyone's email address. A
 // walker who hasn't signed up yet can't manage themselves: anyone with a role
 // can see their phone number and edit them, and admins can remove them. Admins
 // can also change other people's roles (lib/roles.ts). Everyone can see when
@@ -54,23 +58,28 @@ export default function UserPage({ params }: PageProps<'/[lang]/users/[id]'>) {
 
 async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
   const me = await requireUser(locale);
-  const [dictionary, profile, myRole] = await Promise.all([getDictionary(locale), getProfile(userId), getRole(me.id)]);
+  const [dictionary, profile, myRoles] = await Promise.all([getDictionary(locale), getProfile(userId), getMyRoles(me.id)]);
   if (!profile) notFound();
+  const myRole = myRoles.current;
 
   const isMe = profile.id === me.id;
   const canEdit = isMe || (profile.pending && canManageWalkers(myRole));
   const now = today();
+  // Someone else's email address: for dog owners. A developer viewing as one
+  // isn't one, so they see where it would be, without the address itself.
+  const seesEmail = !isMe && !profile.pending && canSeeEmails(myRole);
   // Colours and the phone number are only fetched when you may edit them, so
   // another account's number never leaves the database
   // How available someone is: only fetched for admins (nobody else sees it)
   const seesLevel = canSetAvailabilityLevel(myRole);
-  const [walks, colorOwners, phone, availability, walkTimes, level] = await Promise.all([
+  const [walks, colorOwners, phone, availability, walkTimes, level, email] = await Promise.all([
     getUpcomingWalks(profile.id, toISODate(now)),
     canEdit ? getColorOwners() : null,
     canEdit ? getPhone(profile.id) : null,
     getAvailability(profile.id, toISODate(now)),
     getWalkTimes(),
     seesLevel ? getAvailabilityLevel(profile.id) : null,
+    seesEmail && canSeeEmails(myRoles.actual) ? getEmail(profile.id) : null,
   ]);
 
   const text = dictionary.profile;
@@ -86,6 +95,8 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
+      <ViewAsBar roles={myRoles} text={dictionary.viewAs} roleNames={dictionary.roles} />
+
       <div>
         <Link href={`/${locale}/schedule`} className={smallButton}>
           ‹ {text.backToSchedule}
@@ -115,11 +126,14 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
           <dt className={mutedText}>{text.name}</dt>
           <dd className="break-words">{profile.name}</dd>
 
-          {isMe && (
+          {(isMe || seesEmail) && (
             <>
               <dt className={mutedText}>{text.email}</dt>
               <dd className="break-all">
-                {me.email} <span className={`${mutedText} text-xs`}>({text.onlyYou})</span>
+                {isMe ? me.email : (email ?? '•••••')}{' '}
+                <span className={`${mutedText} text-xs`}>
+                  ({isMe ? text.emailYouAndOwners : email ? text.emailOwners : text.emailHidden})
+                </span>
               </dd>
             </>
           )}
@@ -142,7 +156,7 @@ async function Profile({ locale, userId }: { locale: Locale; userId: string }) {
           )}
 
           <dt className={mutedText}>{text.role}</dt>
-          <dd>{dictionary.roles[roleKey(profile.role)]}</dd>
+          <dd>{dictionary.roles[roleKey(isMe ? myRole : profile.role)]}</dd>
 
           {seesLevel && (
             <>

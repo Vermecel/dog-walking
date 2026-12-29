@@ -99,6 +99,9 @@
     "name": "Name",
     "email": "Email address",
     "onlyYou": "only visible to you",
+    "emailYouAndOwners": "visible to you and dog owners",
+    "emailOwners": "visible to dog owners",
+    "emailHidden": "dog owners see the address here",
     "visibleToTeam": "visible to dog owners and admins",
     "phone": "Phone number",
     "phonePlaceholder": "06 12345678",
@@ -108,11 +111,12 @@
     "roleDescriptions": {
       "walker": "Can take open walks for themselves.",
       "owner": "Can also add and edit walkers, and assign any walk to anyone.",
-      "admin": "Can also remove walkers and change other people's roles."
+      "admin": "Can also remove walkers and change other people's roles.",
+      "developer": "Can do the same as an admin, and view the app as another role."
     },
     "availabilityLevel": "Availability",
     "availabilityLevelTitle": "Availability level",
-    "availabilityLevelNote": "Only admins see this. Walker lists put people with a higher level first.",
+    "availabilityLevelNote": "Only admins and developers see this. Walker lists put people with a higher level first.",
     "availabilityLevelNotSet": "Not set",
     "secondWalker": "Second walker",
     "secondWalkerWanted": "Wanted on their walks",
@@ -202,10 +206,15 @@
     "pink": "Pink",
     "light-pink": "Light pink"
   },
+  "viewAs": {
+    "label": "View as",
+    "note": "You see and can do only what this role can. Changes you make are real."
+  },
   "roles": {
     "walker": "Walker",
     "owner": "Dog owner",
-    "admin": "Admin"
+    "admin": "Admin",
+    "developer": "Developer"
   },
   "errors": {
     "email_required": "Email address must be provided.",

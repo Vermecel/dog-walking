@@ -9,9 +9,10 @@ import {
   removeWeeklyUnavailability,
   removeWeeklyWalk,
 } from '@/lib/availability';
+import { getMyRole } from '@/lib/auth/my-role';
 import { auth } from '@/lib/auth/server';
 import { parseDate, toISODate, today } from '@/lib/calendar';
-import { getProfile, getRole, isUserId } from '@/lib/profiles';
+import { getProfile, isUserId } from '@/lib/profiles';
 import { canAddUnavailability, canRemoveUnavailability, canSetWeeklyWalks, type Role } from '@/lib/roles';
 import { getWalkTimes } from '@/lib/walk-times';
 
@@ -42,7 +43,7 @@ async function withPermission(
   if (!session?.user) return { ok: false, code: 'not_signed_in' };
   if (!isUserId(userId) || !(await getProfile(userId))) return { ok: false, code: 'walker_not_found' };
   const isSelf = userId === session.user.id;
-  if (!allowed[need](await getRole(session.user.id), isSelf)) return { ok: false, code: 'forbidden' };
+  if (!allowed[need](await getMyRole(session.user.id), isSelf)) return { ok: false, code: 'forbidden' };
 
   try {
     const result = await change(userId);

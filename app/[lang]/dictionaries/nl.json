@@ -99,6 +99,9 @@
     "name": "Naam",
     "email": "E-mailadres",
     "onlyYou": "alleen zichtbaar voor jou",
+    "emailYouAndOwners": "zichtbaar voor jou en hondeneigenaren",
+    "emailOwners": "zichtbaar voor hondeneigenaren",
+    "emailHidden": "hondeneigenaren zien hier het adres",
     "visibleToTeam": "zichtbaar voor hondeneigenaren en beheerders",
     "phone": "Telefoonnummer",
     "phonePlaceholder": "06 12345678",
@@ -108,11 +111,12 @@
     "roleDescriptions": {
       "walker": "Kan open wandelingen zelf oppakken.",
       "owner": "Kan ook lopers toevoegen en bewerken, en elke wandeling aan iedereen toewijzen.",
-      "admin": "Kan ook lopers verwijderen en de rol van anderen wijzigen."
+      "admin": "Kan ook lopers verwijderen en de rol van anderen wijzigen.",
+      "developer": "Kan hetzelfde als een beheerder, en de app bekijken als een andere rol."
     },
     "availabilityLevel": "Beschikbaarheid",
     "availabilityLevelTitle": "Mate van beschikbaarheid",
-    "availabilityLevelNote": "Alleen beheerders zien dit. Lijsten met lopers zetten mensen met een hoger niveau bovenaan.",
+    "availabilityLevelNote": "Alleen beheerders en ontwikkelaars zien dit. Lijsten met lopers zetten mensen met een hoger niveau bovenaan.",
     "availabilityLevelNotSet": "Niet ingesteld",
     "secondWalker": "Tweede loper",
     "secondWalkerWanted": "Gewenst bij hun wandelingen",
@@ -202,10 +206,15 @@
     "pink": "Roze",
     "light-pink": "Lichtroze"
   },
+  "viewAs": {
+    "label": "Bekijk als",
+    "note": "Je ziet en kunt alleen wat deze rol kan. Wijzigingen zijn echt."
+  },
   "roles": {
     "walker": "Loper",
     "owner": "Hondeneigenaar",
-    "admin": "Beheerder"
+    "admin": "Beheerder",
+    "developer": "Ontwikkelaar"
   },
   "errors": {
     "email_required": "Vul een e-mailadres in.",
